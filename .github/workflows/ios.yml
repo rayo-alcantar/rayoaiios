@@ -34,6 +34,27 @@ jobs:
           xcodebuild test -project RayoAI.xcodeproj -scheme RayoAI \
             -destination "platform=iOS Simulator,id=$device" \
             -parallel-testing-enabled NO -resultBundlePath RayoTests.xcresult 2>&1 | tee -a build.log
+      - name: Verify both navigation tests passed without skips
+        run: |
+          xcrun xcresulttool get test-results summary --path RayoTests.xcresult > test-summary.json
+          python3 - <<'PYTHON' 2>&1 | tee -a build.log
+          import json
+          with open("test-summary.json") as file:
+              summary = json.load(file)
+          if summary["passedTests"] < 2 or summary["failedTests"] or summary["skippedTests"]:
+              raise SystemExit("error: Expected both navigation tests to pass without skips")
+          print("Passed UI tests", summary["passedTests"])
+          PYTHON
+      - name: Verify screenshot action is in the built application
+        run: |
+          python3 - <<'PYTHON' 2>&1 | tee -a build.log
+          from pathlib import Path
+          root = Path.home() / "Library/Developer/Xcode/DerivedData"
+          for platform in ("Debug-iphonesimulator", "Release-iphoneos"):
+              files = list(root.glob(f"RayoAI-*/Build/Products/{platform}/RayoAI.app/Metadata.appintents/*"))
+              if not any(b"DescribeScreenshot" in p.read_bytes() for p in files if p.is_file()):
+                  raise SystemExit(f"error: Missing screenshot action in {platform}. Metadata files {[p.name for p in files]}")
+          PYTHON
       - id: report
         if: failure()
         run: python3 scripts/diagnose.py

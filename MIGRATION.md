@@ -1,13 +1,13 @@
 # RayoAI iOS · registro de paridad
 
-Referencia Android `3112516`. Se usó el código Kotlin, los recursos y las pruebas del repositorio original. La aplicación nativa todavía requiere validación con Xcode. No está aprobada para distribución.
+Referencia Android `3112516`. Se usó el código Kotlin, los recursos y las pruebas del repositorio original. La aplicación nativa ya compila en Xcode para simulador y para dispositivo sin firma. Falta validar su comportamiento en hardware real y su distribución.
 
 ## Estado verificable
 
 - Swift 6.2.3 en Linux. Pasaron las 32 pruebas del paquete RayoCore tanto en Debug como en Release. Estas pruebas no contactan servicios externos.
-- Análisis de sintaxis de App, Shared, Share y UITests. Validación de plists, icono, grupo de aplicaciones, 242 textos y cuatro permisos por idioma. El icono procede de la versión xxxhdpi de Android ampliada a 1024 píxeles. Conviene sustituirlo por el original de alta resolución.
-- GitHub Actions configurado para generar el proyecto con XcodeGen, compilar el simulador y Release de dispositivo y ejecutar dos pruebas de interfaz con auditoría de accesibilidad. No hay resultados de macOS todavía.
-- En la máquina actual faltan Xcode y el volumen de previsualización de SwiftUI de Codex. Quedan por verificar tipos y enlaces del SDK de Apple, permisos, VoiceOver, cámara, micrófono, proveedor de IA y servicios de video reales. Véase [DISTRIBUTION.md](DISTRIBUTION.md).
+- Análisis de sintaxis de App, Shared, Share y UITests. Validación de plists, icono, grupo de aplicaciones, 243 textos y cuatro permisos por idioma. El icono procede de la versión xxxhdpi de Android ampliada a 1024 píxeles. Conviene sustituirlo por el original de alta resolución.
+- GitHub Actions en macOS 15 generó el proyecto con XcodeGen y compiló el simulador y Release para dispositivo sin firma. La [primera auditoría ejecutada](https://github.com/rayo-alcantar/rayoaiios/actions/runs/52421685323) detectó contraste insuficiente. El diagnóstico de la [segunda auditoría](https://github.com/rayo-alcantar/rayoaiios/actions/runs/52422331700) lo localizó en el encabezado Mensaje. Se actualizaron los encabezados de las listas, los controles junto a la barra de pestañas y el orden de los ajustes. La [ejecución del commit dd9925e](https://github.com/rayo-alcantar/rayoaiios/actions/runs/52424202817) aprobó ambas compilaciones y las pruebas de interfaz. La auditoría automatizada comprueba contraste, descripción de elementos y áreas táctiles de las cuatro pestañas en español. La prueba en inglés verifica la entrada a Live sin conexión automática. El archivo RayoTests contiene el resultado de Xcode.
+- En la máquina actual faltan Xcode y el volumen de previsualización de SwiftUI de Codex. El [informe de previsualización](PREVIEW.md) recoge la comprobación con el ejecutor oficial. Quedan por verificar permisos, VoiceOver, cámara, micrófono, proveedor de IA y servicios de video reales. Véase [DISTRIBUTION.md](DISTRIBUTION.md).
 
 ## Correspondencia de funciones
 
