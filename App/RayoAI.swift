@@ -8,8 +8,15 @@ import RayoCore
 struct RayoAI: App {
     static let accent = UIColor { traits in
         traits.userInterfaceStyle == .dark
-            ? UIColor(red: 0.47, green: 0.82, blue: 1, alpha: 1)
-            : UIColor(red: 0.01, green: 0.27, blue: 0.60, alpha: 1)
+            ? UIColor(red: 208/255, green: 188/255, blue: 1, alpha: 1)
+            : UIColor(red: 102/255, green: 80/255, blue: 164/255, alpha: 1)
+    }
+
+    // Android uses #00B8FF. Darken it on light surfaces for small tab labels.
+    static let navigationAccent = UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0, green: 184/255, blue: 1, alpha: 1)
+            : UIColor(red: 0, green: 91/255, blue: 128/255, alpha: 1)
     }
 
     init() {
@@ -121,12 +128,20 @@ struct Workspace: View {
 
     private var mainTabs: some View {
         TabView(selection: $tab) {
-            home.tabItem { Label("Inicio", systemImage: "bolt.fill") }.tag(0)
-            library.tabItem { Label("Historial", systemImage: "clock") }.tag(1)
+            home.tint(Color(uiColor: RayoAI.accent))
+                .tabItem { Label("Inicio", systemImage: "house.fill") }.tag(0)
+            library.tint(Color(uiColor: RayoAI.accent))
+                .tabItem { Label("Historial", systemImage: "clock.arrow.circlepath") }.tag(1)
             Tools { file in attach(file); tab = 0 }
-                .disabled(busy).tabItem { Label("Herramientas", systemImage: "wrench.and.screwdriver") }.tag(3)
-            settings.tabItem { Label("Ajustes", systemImage: "gearshape") }.tag(2)
+                .disabled(busy).tint(Color(uiColor: RayoAI.accent))
+                .tabItem { Label("Herramientas", systemImage: "wrench.fill") }.tag(3)
+            NavigationStack { About().readableTabContent() }
+                .tint(Color(uiColor: RayoAI.accent))
+                .tabItem { Label("Acerca de", systemImage: "info.circle.fill") }.tag(4)
+            settings.tint(Color(uiColor: RayoAI.accent))
+                .tabItem { Label("Ajustes", systemImage: "gearshape.fill") }.tag(2)
         }
+        .tint(Color(uiColor: RayoAI.navigationAccent))
         .sheet(item: $batch, onDismiss: {
             incoming = try? Inbox.next()
             Task {
@@ -159,7 +174,7 @@ struct Workspace: View {
                 }
                 if chat.turns.isEmpty {
                     Section {
-                        Image("logo_rayoai").accessibilityHidden(true)
+                        Image("logo_rayoai").frame(maxWidth: .infinity).accessibilityHidden(true)
                         Text("Adjunta contenido o escribe una pregunta para comenzar.")
                     }
                 }
@@ -268,7 +283,9 @@ struct Workspace: View {
     @ViewBuilder private var attachments: some View {
         Group {
             if UIImagePickerController.isSourceTypeAvailable(.camera) {
-                Button("Cámara guiada") { openCamera(guidedMode: true) }.frame(minHeight: 44)
+                Button { openCamera(guidedMode: true) } label: {
+                    Label("Cámara guiada", systemImage: "viewfinder").frame(minHeight: 44)
+                }
                 Button {
                     openCamera(guidedMode: false)
                 } label: { Label("Cámara", systemImage: "camera").frame(minHeight: 44) }
@@ -442,7 +459,6 @@ struct Workspace: View {
                     }
                 }
                 NavigationLink("Preferencias") { preferences }
-                NavigationLink("Acerca de") { About() }
             }.readableTabContent().navigationTitle("Ajustes")
                 .navigationBarTitleDisplayMode(.inline)
         }

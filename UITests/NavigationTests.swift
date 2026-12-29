@@ -15,7 +15,7 @@ final class NavigationTests: XCTestCase {
         let tabs = app.tabBars.firstMatch
         XCTAssertTrue(tabs.waitForExistence(timeout: 15))
         XCTAssertTrue(tabs.buttons["Ajustes"].isSelected)
-        for label in ["Inicio", "Historial", "Herramientas", "Ajustes"] {
+        for label in ["Inicio", "Historial", "Herramientas", "Acerca de", "Ajustes"] {
             let button = tabs.buttons[label]
             XCTAssertTrue(button.exists, label)
             button.tap()

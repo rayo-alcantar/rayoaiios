@@ -11,7 +11,7 @@ struct About: View {
     var body: some View {
         List {
             Section(header: SectionTitle("RayoAI")) {
-                Image("logo_rayoai").accessibilityHidden(true)
+                Image("logo_rayoai").frame(maxWidth: .infinity).accessibilityHidden(true)
                 LabeledContent("Versión instalada", value: version)
                 LabeledContent("Coautor y desarrollador", value: "Ángel De Jesús Alcántar Garza")
                 LabeledContent("Coautora y diseñadora", value: "Jessica Herrera")
@@ -39,12 +39,13 @@ func openSystemSettings() {
 }
 
 struct Welcome: View {
+    @Environment(\.colorScheme) private var scheme
     var finish: ((Bool) -> Void)? = nil
 
     var body: some View {
         List {
             Section {
-                Image("logo_rayoai").accessibilityHidden(true)
+                Image("logo_rayoai").frame(maxWidth: .infinity).accessibilityHidden(true)
                 Text("RayoAI describe imágenes y videos, lee documentos y responde preguntas sobre tu entorno.")
                 if finish != nil {
                     Text("Para empezar, configura tu clave de Google AI Studio en Ajustes. También puedes explorar la app sin enviar nada.")
@@ -56,6 +57,8 @@ struct Welcome: View {
                         Text("Configurar Gemini").frame(maxWidth: .infinity, minHeight: 44)
                     }
                     .buttonStyle(.borderedProminent)
+                    .foregroundStyle(scheme == .dark ? Color.black : Color.white)
+                    .buttonBorderShape(.capsule)
                 }
                 NavigationLink("No sé cómo obtener una clave de API") {
                     List {
