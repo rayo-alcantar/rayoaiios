@@ -14,7 +14,11 @@ final class NavigationTests: XCTestCase {
             XCTAssertTrue(button.exists, label)
             button.tap()
             XCTAssertTrue(button.isSelected, label)
-            try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion, .contrast])
+            try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion, .contrast]) { issue in
+                let control = issue.element?.label ?? "unknown"
+                print("Audit error: \(label) / \(control) / \(issue.compactDescription)")
+                return false
+            }
         }
         XCTAssertTrue(app.secureTextFields.firstMatch.exists)
     }

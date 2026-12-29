@@ -6,8 +6,20 @@ import RayoCore
 
 @main
 struct RayoAI: App {
+    static let accent = UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0.47, green: 0.82, blue: 1, alpha: 1)
+            : UIColor(red: 0.01, green: 0.27, blue: 0.60, alpha: 1)
+    }
+
+    init() {
+        UITabBar.appearance().unselectedItemTintColor = UIColor { traits in
+            UIColor(white: traits.userInterfaceStyle == .dark ? 0.82 : 0.28, alpha: 1)
+        }
+    }
+
     var body: some Scene {
-        WindowGroup { Workspace() }
+        WindowGroup { Workspace().tint(Color(uiColor: Self.accent)) }
     }
 }
 
