@@ -23,3 +23,7 @@ WebSocket, audio PCM bidireccional, interrupción, cámara opcional, transcripci
 ## Modo proactivo
 
 Tres perfiles editables con las ocho categorías y descripciones originales en español e inglés, objetivos personalizados por texto, procesamiento de un fotograma a la vez, avisos por VoiceOver o síntesis y cancelación al salir. Siete pruebas acumuladas correctas. Falta gestión independiente de objetos personales con perfil visual a partir de fotos, perfiles adicionales y prueba física. No es un sistema de navegación segura.
+
+## Idiomas y ajustes
+
+Localizaciones española e inglesa de los controles actuales y mensajes de permisos verificadas con plutil. Tema, texto ampliado respetando Dynamic Type, límite de fotos inicial de tres y detalle separado de video. Pendiente cotejo visual y de VoiceOver con ambos idiomas.

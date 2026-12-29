@@ -1,0 +1,2 @@
+"NSCameraUsageDescription" = "RayoAI uses your camera to describe your surroundings.";
+"NSMicrophoneUsageDescription" = "RayoAI uses your microphone for Gemini Live and audio attachments.";

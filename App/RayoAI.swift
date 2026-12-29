@@ -12,6 +12,11 @@ struct RayoAI: App {
 }
 
 struct Workspace: View {
+    @AppStorage("theme") private var theme = "system"
+    @AppStorage("largerText") private var largerText = false
+    @Environment(\.dynamicTypeSize) private var systemSize
+    @AppStorage("maxImages") private var maxImages = 3
+    @AppStorage("videoDetail") private var videoDetail = DescriptionDetail.extensive
     @AppStorage("model") private var model = Gemini.models[0]
     @AppStorage("detail") private var detail = DescriptionDetail.extensive
     @AppStorage("speak") private var speak = false
@@ -45,6 +50,8 @@ struct Workspace: View {
                 .disabled(busy).tabItem { Label("Herramientas", systemImage: "wrench.and.screwdriver") }.tag(3)
             settings.tabItem { Label("Ajustes", systemImage: "gearshape") }.tag(2)
         }
+        .preferredColorScheme(theme == "dark" ? .dark : theme == "light" ? .light : nil)
+        .dynamicTypeSize(largerText ? max(systemSize, .xxLarge) : systemSize)
         .task {
             do {
                 key = try Credential.read()
@@ -129,7 +136,7 @@ struct Workspace: View {
                     camera = true
                 } label: { Label("Cámara", systemImage: "camera").frame(minHeight: 44) }
             }
-            PhotosPicker(selection: $pictures, maxSelectionCount: 10, selectionBehavior: .ordered, matching: .images) {
+            PhotosPicker(selection: $pictures, maxSelectionCount: maxImages, selectionBehavior: .ordered, matching: .images) {
                 Label("Galería", systemImage: "photo.on.rectangle").frame(minHeight: 44)
             }
             .onChange(of: pictures) { _, items in
@@ -221,7 +228,21 @@ struct Workspace: View {
                         ForEach(Gemini.models, id: \.self) { Text($0) }
                     }
                 }
+                Section("Apariencia") {
+                    Picker("Tema", selection: $theme) {
+                        Text("Sistema").tag("system")
+                        Text("Claro").tag("light")
+                        Text("Oscuro").tag("dark")
+                    }
+                    Toggle("Ampliar texto", isOn: $largerText)
+                }
                 Section("Descripción") {
+                    Stepper("Máximo de imágenes: \(maxImages)", value: $maxImages, in: 1...20)
+                    Picker("Detalle de video", selection: $videoDetail) {
+                        Text("Extenso").tag(DescriptionDetail.extensive)
+                        Text("Medio").tag(DescriptionDetail.medium)
+                        Text("Mínimo").tag(DescriptionDetail.minimum)
+                    }
                     Picker("Nivel de detalle", selection: $detail) {
                         Text("Extenso").tag(DescriptionDetail.extensive)
                         Text("Medio").tag(DescriptionDetail.medium)
@@ -264,6 +285,10 @@ struct Workspace: View {
     }
 
     private func attach(_ file: Media) {
+        if file.mimeType.hasPrefix("image/"), media.filter({ $0.mimeType.hasPrefix("image/") }).count >= maxImages {
+            message = String(localized: "Máximo de imágenes: \(maxImages)")
+            return
+        }
         guard media.reduce(file.data.count, { $0 + $1.data.count }) < 14_000_000 else {
             message = String(localized: "Revisa el formato y el límite de 14 MB.")
             return
@@ -299,7 +324,7 @@ struct Workspace: View {
                 player = try? AVAudioPlayer(contentsOf: url)
                 player?.play()
             }
-            let turn = try await Gemini.send(key: savedKey, model: model, detail: detail,
+            let turn = try await Gemini.send(key: savedKey, model: model, detail: media.contains { $0.mimeType.hasPrefix("video/") } ? videoDetail : detail,
                                              language: Locale.preferredLanguages.first ?? "es",
                                              history: chat.turns, question: question, media: media)
             try Task.checkCancellation()
