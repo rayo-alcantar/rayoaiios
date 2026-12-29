@@ -75,7 +75,7 @@ struct VideoImport: View {
     @State private var error = false
 
     var body: some View {
-        Section("Video por enlace") {
+        Section(header: SectionTitle("Video por enlace")) {
             Text("Para YouTube, pega el enlace en el mensaje de Inicio.")
             TextField("Enlace público de TikTok, Instagram o X", text: $text)
                 .textInputAutocapitalization(.never).keyboardType(.URL).autocorrectionDisabled()

@@ -3,7 +3,7 @@ import XCTest
 final class NavigationTests: XCTestCase {
     @MainActor
     func testAccessibleSpanishNavigation() throws {
-        continueAfterFailure = false
+        continueAfterFailure = true
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(es)", "-AppleLocale", "es_ES"]
         app.launch()

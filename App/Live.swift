@@ -163,7 +163,7 @@ struct LiveView: View {
 
     var body: some View {
         Form {
-            Section("Gemini Live") {
+            Section(header: SectionTitle("Gemini Live")) {
                 Text("Al conectar se envía audio a Google. Si activas la cámara también se envían imágenes periódicamente. Al salir se detiene la sesión.")
                 Toggle("Usar cámara", isOn: $video)
                 if video { Stepper("Intervalo en segundos: \(Int(interval))", value: $interval, in: 1...10) }

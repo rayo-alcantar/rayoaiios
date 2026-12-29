@@ -15,7 +15,7 @@ struct PersonalObjects: View {
 
     var body: some View {
         Form {
-            Section("Añadir objeto") {
+            Section(header: SectionTitle("Añadir objeto")) {
                 TextField("Nombre", text: $name)
                 PhotosPicker(selection: $pictures, maxSelectionCount: 4, matching: .images) {
                     Text("Fotos de referencia: \(pictures.count)").frame(minHeight: 44)

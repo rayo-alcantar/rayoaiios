@@ -29,7 +29,7 @@ struct Tools: View {
             List {
                 NavigationLink("RayoAI Live") { LiveView() }.disabled(recording != nil)
                 NavigationLink("Modo proactivo") { Monitoring() }.disabled(recording != nil)
-                Section("Código QR") {
+                Section(header: SectionTitle("Código QR")) {
                     if UIImagePickerController.isSourceTypeAvailable(.camera) {
                         Button("Escanear con la cámara") {
                             Task {
@@ -55,11 +55,11 @@ struct Tools: View {
                     }
                 }
                 VideoImport(attach: attach)
-                Section("PDF") {
+                Section(header: SectionTitle("PDF")) {
                     NavigationLink("PDF accesible") { DocumentReader(attach: attach) }
                     Button("Extraer texto del PDF") { pdf = true }.frame(minHeight: 44)
                 }
-                Section("Audio") {
+                Section(header: SectionTitle("Audio")) {
                     if recording == nil {
                         Button("Grabar audio") { Task { await startRecording() } }.frame(minHeight: 44)
                     } else {
@@ -70,7 +70,7 @@ struct Tools: View {
                 if processing { ProgressView("Procesando…") }
                 if let error { Text(error) }
                 if !output.isEmpty {
-                    Section("Resultado") {
+                    Section(header: SectionTitle("Resultado")) {
                         Text(output).textSelection(.enabled)
                         if let original {
                             Button("Restaurar original") {

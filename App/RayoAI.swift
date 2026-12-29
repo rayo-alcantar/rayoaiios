@@ -117,7 +117,7 @@ struct Workspace: View {
         NavigationStack {
             List {
                 if let incoming, !busy {
-                    Section("Contenido compartido") {
+                    Section(header: SectionTitle("Contenido compartido")) {
                         Button("Importar") { importShare(incoming) }
                             .disabled(busy || !draft.isEmpty || !media.isEmpty)
                         Button("Descartar", role: .destructive) {
@@ -145,7 +145,7 @@ struct Workspace: View {
                         }.buttonStyle(.borderless)
                     }
                 }
-                Section("Mensaje") {
+                Section(header: SectionTitle("Mensaje")) {
                     attachments
                     if media.contains(where: { $0.mimeType.hasPrefix("audio/") }) {
                         Button("Transcribir audio") {
@@ -371,7 +371,7 @@ struct Workspace: View {
             Form {
                 if key.isEmpty { Welcome() }
                 NavigationLink("Acerca de") { About() }
-                Section("Google Gemini") {
+                Section(header: SectionTitle("Google Gemini")) {
                     Text("Al enviar, Google recibe tu mensaje, los adjuntos y los turnos anteriores de esta conversación. El historial se guarda en este dispositivo.")
                     Link("Privacidad de Google", destination: URL(string: "https://policies.google.com/privacy")!)
                     Toggle("Permitir el envío a Gemini", isOn: $consent)
@@ -389,11 +389,11 @@ struct Workspace: View {
                         ForEach(Gemini.models, id: \.self) { Text($0) }
                     }
                 }
-                Section("Captura rápida") {
+                Section(header: SectionTitle("Captura rápida")) {
                     Toggle("Permitir capturas desde Atajos", isOn: $quickCapture)
                     Text("En Atajos combina Tomar captura de pantalla, Describir captura con RayoAI y Leer texto. La captura se envía a Gemini y se guarda en Historial. Puedes asignar el atajo a Tocar atrás.")
                 }
-                Section("Apariencia") {
+                Section(header: SectionTitle("Apariencia")) {
                     Picker("Tema", selection: $theme) {
                         Text("Sistema").tag("system")
                         Text("Claro").tag("light")
@@ -401,7 +401,7 @@ struct Workspace: View {
                     }
                     Toggle("Ampliar texto", isOn: $largerText)
                 }
-                Section("Descripción") {
+                Section(header: SectionTitle("Descripción")) {
                     Stepper("Máximo de imágenes: \(maxImages)", value: $maxImages, in: 1...20)
                     Picker("Detalle de video", selection: $videoDetail) {
                         Text("Extenso").tag(DescriptionDetail.extensive)

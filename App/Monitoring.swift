@@ -41,7 +41,7 @@ struct Monitoring: View {
                 if failed { Text("Revisa los permisos, la clave de Gemini y la conexión.") }
                 if !result.isEmpty { Text(result) }
             }
-            Section("Objetivos") {
+            Section(header: SectionTitle("Objetivos")) {
                 Picker("Perfil", selection: $selection) {
                     Text("Calle y tránsito").tag(0)
                     Text("Hogar e interiores").tag(1)
