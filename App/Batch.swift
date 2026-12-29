@@ -45,62 +45,74 @@ struct BatchView: View {
     var body: some View {
         NavigationStack {
             List {
-                Text("Fotos: \(batch.files.count)")
-                if running {
-                    ProgressView(active, value: Double(completed.count + failed.count), total: Double(batch.files.count))
-                } else if completed.count < batch.files.count {
-                    Button("Describir fotos pendientes") { iteration += 1 }.disabled(!consent)
-                    if !consent { Text("Autoriza el envío en Ajustes.") }
-                }
-                if error { Text("Revisa los permisos, la clave de Gemini y la conexión.") }
-                if let item = completed[selected] {
-                    Text("Foto \(selected + 1)").font(.headline)
-                    BatchPreview(archive: archive, id: item.id)
-                        .id(item.id)
-                    Text(item.description).textSelection(.enabled)
-                    Button("Foto anterior") { move(-1) }.disabled(!completed.keys.contains { $0 < selected })
-                    Button("Foto siguiente") { move(1) }.disabled(!completed.keys.contains { $0 > selected })
-                    Button("Abrir en chat") {
-                        Task {
-                            do {
-                                let restored = try await archive.load(item.id)
-                                opened(restored)
-                                dismiss()
-                            } catch { error = true }
-                        }
-                    }.disabled(running)
-                }
-                ForEach(failed.sorted(), id: \.self) { index in
-                    Button("Reintentar foto \(index + 1)") {
-                        failed.remove(index)
-                        iteration += 1
-                    }.disabled(running)
-                }
+                progressSection
+                if let item = completed[selected] { currentPhoto(item) }
+                retryButtons
             }
             .navigationTitle("Fotos compartidas")
             .toolbar { Button("Cerrar") { dismiss() } }
-            .task(id: iteration) {
-                if !restored {
-                    do {
-                        let history = try await archive.list()
-                        let saved = Dictionary(uniqueKeysWithValues: history.map { ($0.id, $0) })
-                        for (index, entry) in batch.queue.entries.enumerated() {
-                            if let summary = saved[entry.conversationID] {
-                                completed[index] = summary
-                                selected = index
-                            }
-                        }
-                        restored = true
-                        if completed.count == batch.files.count {
-                            try FileManager.default.removeItem(at: batch.folder)
-                            return
-                        }
-                    } catch { error = true; return }
-                }
-                guard consent, autoShare || iteration > 0 else { return }
-                await process()
-            }
+            .task(id: iteration) { await resume() }
         }
+    }
+
+    @ViewBuilder private var progressSection: some View {
+        Text("Fotos: \(batch.files.count)")
+        if running {
+            ProgressView(active, value: Double(completed.count + failed.count), total: Double(batch.files.count))
+        } else if completed.count < batch.files.count {
+            Button("Describir fotos pendientes") { iteration += 1 }.disabled(!consent)
+            if !consent { Text("Autoriza el envío en Ajustes.") }
+        }
+        if error { Text("Revisa los permisos, la clave de Gemini y la conexión.") }
+    }
+
+    @ViewBuilder private func currentPhoto(_ item: ConversationSummary) -> some View {
+        Text("Foto \(selected + 1)").font(.headline)
+        BatchPreview(archive: archive, id: item.id)
+            .id(item.id)
+        Text(item.description).textSelection(.enabled)
+        Button("Foto anterior") { move(-1) }.disabled(!completed.keys.contains { $0 < selected })
+        Button("Foto siguiente") { move(1) }.disabled(!completed.keys.contains { $0 > selected })
+        Button("Abrir en chat") {
+            Task {
+                do {
+                    let restored = try await archive.load(item.id)
+                    opened(restored)
+                    dismiss()
+                } catch { self.error = true }
+            }
+        }.disabled(running)
+    }
+
+    private var retryButtons: some View {
+        ForEach(failed.sorted(), id: \.self) { index in
+            Button("Reintentar foto \(index + 1)") {
+                failed.remove(index)
+                iteration += 1
+            }.disabled(running)
+        }
+    }
+
+    @MainActor private func resume() async {
+        if !restored {
+            do {
+                let history = try await archive.list()
+                let saved = Dictionary(uniqueKeysWithValues: history.map { ($0.id, $0) })
+                for (index, entry) in batch.queue.entries.enumerated() {
+                    if let summary = saved[entry.conversationID] {
+                        completed[index] = summary
+                        selected = index
+                    }
+                }
+                restored = true
+                if completed.count == batch.files.count {
+                    try FileManager.default.removeItem(at: batch.folder)
+                    return
+                }
+            } catch { self.error = true; return }
+        }
+        guard consent, autoShare || iteration > 0 else { return }
+        await process()
     }
 
     private func move(_ offset: Int) {
