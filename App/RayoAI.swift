@@ -41,6 +41,8 @@ struct Workspace: View {
         TabView(selection: $tab) {
             home.tabItem { Label("Inicio", systemImage: "bolt.fill") }.tag(0)
             library.tabItem { Label("Historial", systemImage: "clock") }.tag(1)
+            Tools { file in attach(file); tab = 0 }
+                .disabled(busy).tabItem { Label("Herramientas", systemImage: "wrench.and.screwdriver") }.tag(3)
             settings.tabItem { Label("Ajustes", systemImage: "gearshape") }.tag(2)
         }
         .task {

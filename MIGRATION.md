@@ -11,3 +11,7 @@
 SwiftUI implementado para capturar, elegir varias fotos, adjuntar archivos pequeños, enviar, cancelar, leer, copiar y compartir. Historial local protegido, búsqueda por título, cambio de nombre y borrado. Clave en Keychain y consentimiento para Gemini. Integrados logotipo, icono y sonido de Android. El icono procede del recurso xxxhdpi escalado, pendiente de original de alta resolución.
 
 Validación local limitada al análisis sintáctico de App. El volumen de previsualización /tmp/codex-swift no está disponible. CI de macOS configurada sin ejecutar. Sin validación nativa de cámara, VoiceOver, Keychain ni red. El historial carga los adjuntos en memoria y el envío inline tiene límite de tamaño.
+
+## Herramientas locales
+
+Implementadas lectura de QR desde cámara o galería, extracción de texto con PDFKit y OCR Vision en páginas sin texto, compartir texto y adjuntar audio grabado hasta diez minutos. Análisis sintáctico correcto. Falta validar en dispositivo, escaneo QR continuo y exportación de PDF etiquetado.
