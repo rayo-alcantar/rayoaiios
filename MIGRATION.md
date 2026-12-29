@@ -27,3 +27,7 @@ Tres perfiles editables con las ocho categorías y descripciones originales en e
 ## Idiomas y ajustes
 
 Localizaciones española e inglesa de los controles actuales y mensajes de permisos verificadas con plutil. Tema, texto ampliado respetando Dynamic Type, límite de fotos inicial de tres y detalle separado de video. Pendiente cotejo visual y de VoiceOver con ambos idiomas.
+
+## Archivos y enlaces
+
+Gemini Files con inicio de subida reanudable, envío, espera de procesamiento y solicitud de borrado posterior sin garantía ante pérdida de red. Límite local de 100 MB por envío. YouTube por fileData. Diez pruebas correctas en Linux. Pendientes pruebas contra el servicio, descarga desde otras redes, reintento de subida y reducción de reenvíos al continuar la conversación.

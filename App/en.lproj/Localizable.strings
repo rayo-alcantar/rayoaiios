@@ -88,7 +88,7 @@
 "Restaurar perfil" = "Reset profile";
 "Resultado" = "Result";
 "Resultado disponible" = "Result available";
-"Revisa el formato y el límite de 14 MB." = "Check the format and the 14 MB limit.";
+"Revisa el formato y el límite de 100 MB." = "Check the format and the 100 MB limit.";
 "Revisa los permisos, la clave de Gemini y la conexión." = "Check permissions, Gemini key and connection.";
 "Rápido" = "Fast";
 "Se enviarán imágenes a Gemini cada pocos segundos. Los avisos pueden fallar o llegar tarde. No uses este modo para decidir cuándo cruzar o si es seguro avanzar." = "Images will be sent to Gemini every few seconds. Alerts may be inaccurate or late. Do not use this mode to decide when to cross or whether it is safe to proceed.";

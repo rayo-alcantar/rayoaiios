@@ -58,6 +58,7 @@ public enum Gemini {
         var text: String?
         var inlineData: Media?
         var thought: Bool?
+        var fileData: FileReference?
     }
     private struct Content: Codable {
         var role: String?
@@ -73,7 +74,7 @@ public enum Gemini {
     }
 
     static func request(key: String, model: String, detail: DescriptionDetail, language: String,
-                        history: [Turn], question: String, media: [Media]) throws -> URLRequest {
+                        history: [Turn], question: String, media: [Media], references: [Int: FileReference] = [:]) throws -> URLRequest {
         guard !key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw Failure.missingKey }
         let selected = models.contains(model) ? model : models[0]
         let endpoint = "https://generativelanguage.googleapis.com/v1beta/models/\(selected):generateContent"
@@ -81,8 +82,17 @@ public enum Gemini {
         request.httpMethod = "POST"
         request.setValue(key, forHTTPHeaderField: "x-goog-api-key")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        var index = 0
         func user(_ text: String, _ files: [Media]) -> Content {
-            Content(role: "user", parts: files.map { Part(inlineData: $0) } + [Part(text: text)])
+            var parts = files.map { file -> Part in
+                defer { index += 1 }
+                if let reference = references[index] { return Part(fileData: reference) }
+                return Part(inlineData: file)
+            }
+            if let link = VideoLink.youtube(text) {
+                parts.append(Part(fileData: FileReference(fileUri: link, mimeType: nil)))
+            }
+            return Content(role: "user", parts: parts + [Part(text: text)])
         }
         var contents = history.flatMap {
             [user($0.question, $0.media), Content(role: "model", parts: [Part(text: $0.answer)])]
@@ -113,10 +123,30 @@ public enum Gemini {
 
     public static func send(key: String, model: String, detail: DescriptionDetail, language: String,
                             history: [Turn], question: String, media: [Media]) async throws -> Turn {
+        guard !key.isEmpty else { throw Failure.missingKey }
+        let session = URLSession(configuration: .ephemeral, delegate: RejectRedirects(), delegateQueue: nil)
+        let files = Files(key: key, session: session)
+        var uploads: [Files.Remote] = []
+        defer {
+            let completed = uploads
+            Task.detached {
+                for file in completed { await files.remove(file) }
+                session.finishTasksAndInvalidate()
+            }
+        }
+        var references: [Int: FileReference] = [:]
+        var bytes = 0
+        for (index, file) in (history.flatMap(\.media) + media).enumerated() {
+            bytes += file.data.count
+            if bytes > 13_000_000 {
+                let remote = try await files.upload(file)
+                uploads.append(remote)
+                try await files.wait(remote)
+                references[index] = FileReference(fileUri: remote.uri, mimeType: file.mimeType)
+            }
+        }
         let request = try request(key: key, model: model, detail: detail, language: language,
-                                  history: history, question: question, media: media)
-        let session = URLSession(configuration: .ephemeral)
-        defer { session.finishTasksAndInvalidate() }
+                                  history: history, question: question, media: media, references: references)
         let (data, response) = try await session.data(for: request)
         let result = try answer(data, status: (response as? HTTPURLResponse)?.statusCode ?? 0)
         return Turn(question: question, answer: result, media: media)

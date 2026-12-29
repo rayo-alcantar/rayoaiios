@@ -121,10 +121,10 @@ struct Workspace: View {
                     guard url.startAccessingSecurityScopedResource() else { throw CocoaError(.fileReadNoPermission) }
                     defer { url.stopAccessingSecurityScopedResource() }
                     let info = try url.resourceValues(forKeys: [.fileSizeKey, .contentTypeKey])
-                    guard let size = info.fileSize, size < 14_000_000,
+                    guard let size = info.fileSize, size < 100_000_000,
                           let mime = info.contentType?.preferredMIMEType else { throw Gemini.Failure.tooLarge }
                     attach(Media(try Data(contentsOf: url), mimeType: mime))
-                } catch { message = String(localized: "Revisa el formato y el límite de 14 MB.") }
+                } catch { message = String(localized: "Revisa el formato y el límite de 100 MB.") }
             }
         }
     }
@@ -289,8 +289,8 @@ struct Workspace: View {
             message = String(localized: "Máximo de imágenes: \(maxImages)")
             return
         }
-        guard media.reduce(file.data.count, { $0 + $1.data.count }) < 14_000_000 else {
-            message = String(localized: "Revisa el formato y el límite de 14 MB.")
+        guard media.reduce(file.data.count, { $0 + $1.data.count }) < 100_000_000 else {
+            message = String(localized: "Revisa el formato y el límite de 100 MB.")
             return
         }
         media.append(file)
