@@ -199,3 +199,9 @@
 "Captura rápida" = "Captura rápida";
 "Permitir capturas desde Atajos" = "Permitir capturas desde Atajos";
 "En Atajos combina Tomar captura de pantalla, Describir captura con RayoAI y Leer texto. La captura se envía a Gemini y se guarda en Historial. Puedes asignar el atajo a Tocar atrás." = "En Atajos combina Tomar captura de pantalla, Describir captura con RayoAI y Leer texto. La captura se envía a Gemini y se guarda en Historial. Puedes asignar el atajo a Tocar atrás.";
+"Video por enlace" = "Video por enlace";
+"Para YouTube, pega el enlace en el mensaje de Inicio." = "Para YouTube, pega el enlace en el mensaje de Inicio.";
+"Enlace público de TikTok, Instagram o X" = "Enlace público de TikTok, Instagram o X";
+"El enlace se enviará a %@. Importa solo videos que tengas permiso para usar." = "El enlace se enviará a %@. Importa solo videos que tengas permiso para usar.";
+"Resolver enlace y adjuntar" = "Resolver enlace y adjuntar";
+"No se pudo importar. Adjunta el video desde Archivos." = "No se pudo importar. Adjunta el video desde Archivos.";

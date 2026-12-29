@@ -75,3 +75,7 @@ Acción App Intents para recibir una imagen de Atajos con desbloqueo del disposi
 ## Recursos
 
 La comprobación automatizada valida claves y formatos de localización, grupo compartido, extensión, manifiesto, dimensiones de icono y presencia de sonido y logotipo. Se corrigió la importación de RayoCore en Herramientas. Este control no sustituye a Xcode.
+
+## Video de redes sociales
+
+Resolución explícita con los servicios que usa Android para TikTok, Instagram y X. Se muestra el dominio antes de enviar el enlace, con sesión efímera y comprobaciones de destino, tipo y tamaño. Dieciséis pruebas locales correctas, incluidas muestras de respuesta y rechazo de dominios ajenos. No se han probado los servicios reales. Las condiciones de las plataformas y los permisos de uso deben revisarse antes de distribuir.

@@ -43,6 +43,7 @@ struct Tools: View {
                         }
                     }
                 }
+                VideoImport(attach: attach)
                 Section("PDF") {
                     Button("Extraer texto del PDF") { pdf = true }.frame(minHeight: 44)
                 }

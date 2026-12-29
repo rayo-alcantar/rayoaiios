@@ -199,3 +199,9 @@
 "Captura rápida" = "Quick capture";
 "Permitir capturas desde Atajos" = "Allow screenshots from Shortcuts";
 "En Atajos combina Tomar captura de pantalla, Describir captura con RayoAI y Leer texto. La captura se envía a Gemini y se guarda en Historial. Puedes asignar el atajo a Tocar atrás." = "In Shortcuts combine Take Screenshot, Describe screenshot with RayoAI and Speak Text. The screenshot is sent to Gemini and saved in History. You can assign the shortcut to Back Tap.";
+"Video por enlace" = "Video link";
+"Para YouTube, pega el enlace en el mensaje de Inicio." = "For YouTube, paste the link in the Home message field.";
+"Enlace público de TikTok, Instagram o X" = "Public TikTok, Instagram or X link";
+"El enlace se enviará a %@. Importa solo videos que tengas permiso para usar." = "The link will be sent to %@. Only import videos you have permission to use.";
+"Resolver enlace y adjuntar" = "Resolve link and attach";
+"No se pudo importar. Adjunta el video desde Archivos." = "Import failed. Attach the video from Files.";
