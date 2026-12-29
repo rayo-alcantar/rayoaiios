@@ -5,7 +5,7 @@ final class NavigationTests: XCTestCase {
     func testAccessibleSpanishNavigation() throws {
         continueAfterFailure = true
         let app = XCUIApplication()
-        app.launchArguments = ["-welcomeCompleted", "NO", "-AppleLanguages", "(es)", "-AppleLocale", "es_ES"]
+        app.launchArguments = ["-resetWelcomeForUITests", "-AppleLanguages", "(es)", "-AppleLocale", "es_ES"]
         app.launch()
         let help = app.buttons["No sé cómo obtener una clave de API"]
         XCTAssertTrue(help.waitForExistence(timeout: 15))
@@ -32,7 +32,7 @@ final class NavigationTests: XCTestCase {
     @MainActor
     func testEnglishToolsDoNotStartSensorsOnEntry() {
         let app = XCUIApplication()
-        app.launchArguments = ["-welcomeCompleted", "NO", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchArguments = ["-resetWelcomeForUITests", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
         let explore = app.buttons["Explore the app"]
         XCTAssertTrue(explore.waitForExistence(timeout: 15))

@@ -20,6 +20,12 @@ struct RayoAI: App {
     }
 
     init() {
+        #if DEBUG
+        // Reset once so completing onboarding can persist during the test.
+        if ProcessInfo.processInfo.arguments.contains("-resetWelcomeForUITests") {
+            UserDefaults.standard.removeObject(forKey: "welcomeCompleted")
+        }
+        #endif
         UITabBar.appearance().unselectedItemTintColor = UIColor { traits in
             UIColor(white: traits.userInterfaceStyle == .dark ? 0.82 : 0.28, alpha: 1)
         }
