@@ -18,3 +18,5 @@ El paquete RayoCore también admite Swift 6 en Linux. Ejecuta `swift test` desde
 ## Extensión de compartir
 
 Registra los identificadores de la app y de RayoShare y habilita el mismo App Group en ambos perfiles. El valor inicial es `group.com.rayoai.ios`. Si lo cambias, actualiza Shared/Inbox.swift y Shared/RayoAI.entitlements. La extensión solo deposita el contenido en una bandeja local protegida. Abre la app para importarlo. El envío automático a Gemini requiere consentimiento y activar la opción correspondiente en Ajustes.
+
+Consulta [DISTRIBUTION.md](DISTRIBUTION.md) para los requisitos de firma, las verificaciones en dispositivo y la generación local de un archivo para TestFlight.
