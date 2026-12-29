@@ -29,7 +29,7 @@ jobs:
           mkdir "$staging/Payload"
           rsync -a --exclude='/PlugIns/' --exclude='_CodeSignature/' --exclude='embedded.mobileprovision' "${products[0]}/" "$app/"
           test "$(plutil -extract DTPlatformName raw "$app/Info.plist")" = iphoneos
-          lipo -verify_arch arm64 "$app/RayoAI"
+          lipo "$app/RayoAI" -verify_arch arm64
           test ! -d "$app/PlugIns"
           if codesign -d "$app"; then exit 1; fi
           ditto -c -k --norsrc --keepParent "$staging/Payload" RayoAI.ipa
