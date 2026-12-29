@@ -369,8 +369,9 @@ struct Workspace: View {
     private var settings: some View {
         NavigationStack {
             Form {
-                if key.isEmpty { Welcome() }
-                NavigationLink("Acerca de") { About() }
+                NavigationLink("Bienvenido a RayoAI") {
+                    List { Welcome() }.navigationTitle("RayoAI")
+                }
                 Section(header: SectionTitle("Google Gemini")) {
                     Text("Al enviar, Google recibe tu mensaje, los adjuntos y los turnos anteriores de esta conversación. El historial se guarda en este dispositivo.")
                     Link("Privacidad de Google", destination: URL(string: "https://policies.google.com/privacy")!)
@@ -379,7 +380,8 @@ struct Workspace: View {
                         Label("Obtener clave en Google AI Studio", systemImage: "arrow.up.right.square")
                             .foregroundStyle(Color(uiColor: .label)).frame(minHeight: 44)
                     }
-                    SecureField("Clave de API", text: $key).textInputAutocapitalization(.never).autocorrectionDisabled()
+                    SecureField("Clave de API", text: $key, prompt: Text("Clave de API").foregroundColor(Color(uiColor: .label)))
+                        .textInputAutocapitalization(.never).autocorrectionDisabled().frame(minHeight: 44)
                     Button("Guardar clave") {
                         do {
                             key = key.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -392,6 +394,15 @@ struct Workspace: View {
                         ForEach(Gemini.models, id: \.self) { Text($0) }
                     }
                 }
+                NavigationLink("Preferencias") { preferences }
+                NavigationLink("Acerca de") { About() }
+            }.readableTabContent().navigationTitle("Ajustes")
+                .navigationBarTitleDisplayMode(.inline)
+        }
+    }
+
+    private var preferences: some View {
+        Form {
                 Section(header: SectionTitle("Captura rápida")) {
                     Toggle("Permitir capturas desde Atajos", isOn: $quickCapture)
                     Text("En Atajos combina Tomar captura de pantalla, Describir captura con RayoAI y Leer texto. La captura se envía a Gemini y se guarda en Historial. Puedes asignar el atajo a Tocar atrás.")
@@ -420,8 +431,7 @@ struct Workspace: View {
                     Toggle("Lectura automática", isOn: $speak)
                     Toggle("Sonido al enviar", isOn: $sound)
                 }
-            }.readableTabContent().navigationTitle("Ajustes")
-        }
+        }.navigationTitle("Preferencias")
     }
 
     private func update(_ item: ConversationSummary) {

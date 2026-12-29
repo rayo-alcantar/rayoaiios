@@ -18,7 +18,22 @@ struct SectionTitle: View {
 
 extension View {
     /// Keep scrolling controls inside the safe area, above the translucent tab bar.
-    func readableTabContent() -> some View {
+    @ViewBuilder func readableTabContent() -> some View {
+        #if compiler(>=6.2)
+        if #available(iOS 26, *) {
+            self.scrollEdgeEffectStyle(.hard, for: .bottom)
+                .clipped()
+                .padding(.bottom, 8)
+                .toolbarBackground(.visible, for: .tabBar)
+        } else {
+            legacyTabContent
+        }
+        #else
+        legacyTabContent
+        #endif
+    }
+
+    private var legacyTabContent: some View {
         self.clipped()
             .padding(.bottom, 8)
             .toolbarBackground(.visible, for: .tabBar)

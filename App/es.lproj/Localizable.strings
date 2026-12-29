@@ -240,3 +240,4 @@
 "Transcribiendo…" = "Transcribiendo…";
 "No se pudo transcribir. Inténtalo de nuevo." = "No se pudo transcribir. Inténtalo de nuevo.";
 "Al transcribir se envía el audio a Gemini. Si falla, RayoAI intenta reconocerlo en el dispositivo." = "Al transcribir se envía el audio a Gemini. Si falla, RayoAI intenta reconocerlo en el dispositivo.";
+"Preferencias" = "Preferencias";

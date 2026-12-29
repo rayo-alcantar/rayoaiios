@@ -54,7 +54,9 @@ struct Tools: View {
                         }
                     }
                 }
-                VideoImport(attach: attach)
+                NavigationLink("Video por enlace") {
+                    Form { VideoImport(attach: attach) }.navigationTitle("Video por enlace")
+                }
                 Section(header: SectionTitle("PDF")) {
                     NavigationLink("PDF accesible") { DocumentReader(attach: attach) }
                     Button("Extraer texto del PDF") { pdf = true }.frame(minHeight: 44)
@@ -104,6 +106,7 @@ struct Tools: View {
             .disabled(processing)
             .readableTabContent()
             .navigationTitle("Herramientas")
+            .navigationBarTitleDisplayMode(.inline)
             .sheet(isPresented: $scanning) {
                 NavigationStack {
                     QRScanner { code in
