@@ -79,3 +79,7 @@ La comprobación automatizada valida claves y formatos de localización, grupo c
 ## Video de redes sociales
 
 Resolución explícita con los servicios que usa Android para TikTok, Instagram y X. Se muestra el dominio antes de enviar el enlace, con sesión efímera y comprobaciones de destino, tipo y tamaño. Dieciséis pruebas locales correctas, incluidas muestras de respuesta y rechazo de dominios ajenos. No se han probado los servicios reales. Las condiciones de las plataformas y los permisos de uso deben revisarse antes de distribuir.
+
+## PDF estructurado
+
+Lectura por bloques de encabezados, párrafos, tablas con encabezados asociados, descripciones y firmas. Comparte texto o exporta PDF paginado. La conversión con Gemini es explícita. Diecisiete pruebas Swift correctas con orden de lectura y rechazo de documentos vacíos. No se certifica PDF/UA. Pendientes segmentación de documentos extensos y revisión de errores OCR.

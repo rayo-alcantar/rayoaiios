@@ -45,6 +45,7 @@ struct Tools: View {
                 }
                 VideoImport(attach: attach)
                 Section("PDF") {
+                    NavigationLink("PDF accesible") { DocumentReader(attach: attach) }
                     Button("Extraer texto del PDF") { pdf = true }.frame(minHeight: 44)
                 }
                 Section("Audio") {

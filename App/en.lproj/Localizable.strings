@@ -205,3 +205,8 @@
 "El enlace se enviará a %@. Importa solo videos que tengas permiso para usar." = "The link will be sent to %@. Only import videos you have permission to use.";
 "Resolver enlace y adjuntar" = "Resolve link and attach";
 "No se pudo importar. Adjunta el video desde Archivos." = "Import failed. Attach the video from Files.";
+"Gemini recibirá el PDF para identificar títulos, tablas y figuras. Verifica las cifras y el texto con el original." = "Gemini will receive the PDF to identify headings, tables and figures. Check figures and text against the original.";
+"Seleccionar PDF" = "Select PDF";
+"Analizar con Gemini" = "Analyze with Gemini";
+"PDF accesible" = "Accessible PDF";
+"Firma" = "Signature";
