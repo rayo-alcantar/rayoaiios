@@ -40,7 +40,7 @@ final class ShareController: UIViewController {
 
     private func receive() async throws {
         let providers = (extensionContext?.inputItems as? [NSExtensionItem] ?? []).flatMap { $0.attachments ?? [] }
-        guard !providers.isEmpty, providers.count <= 20 else { throw CocoaError(.fileReadUnsupportedScheme) }
+        guard !providers.isEmpty, providers.count <= 50 else { throw CocoaError(.fileReadUnsupportedScheme) }
         let folder = try Inbox.folder()
         let name = String(Date().timeIntervalSince1970) + "-" + UUID().uuidString
         let staging = folder.appending(path: name)

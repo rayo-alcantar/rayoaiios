@@ -147,3 +147,15 @@
 "Rostro al centro" = "Rostro al centro";
 "No se detecta ningún rostro" = "No se detecta ningún rostro";
 "Rostros detectados: %lld" = "Rostros detectados: %lld";
+"Fotos: %lld" = "Fotos: %lld";
+"Describir fotos pendientes" = "Describir fotos pendientes";
+"Foto %lld" = "Foto %lld";
+"Foto anterior" = "Foto anterior";
+"Foto siguiente" = "Foto siguiente";
+"Abrir en chat" = "Abrir en chat";
+"Reintentar foto %lld" = "Reintentar foto %lld";
+"Fotos compartidas" = "Fotos compartidas";
+"Cerrar" = "Cerrar";
+"Preparando foto %lld" = "Preparando foto %lld";
+"Describiendo foto %lld" = "Describiendo foto %lld";
+"Describe la primera foto." = "Describe la primera foto.";

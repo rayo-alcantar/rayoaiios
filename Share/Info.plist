@@ -13,9 +13,9 @@
 <key>NSExtensionPrincipalClass</key><string>$(PRODUCT_MODULE_NAME).ShareController</string>
 <key>NSExtensionAttributes</key><dict>
 <key>NSExtensionActivationRule</key><dict>
-<key>NSExtensionActivationSupportsImageWithMaxCount</key><integer>20</integer>
+<key>NSExtensionActivationSupportsImageWithMaxCount</key><integer>50</integer>
 <key>NSExtensionActivationSupportsMovieWithMaxCount</key><integer>1</integer>
-<key>NSExtensionActivationSupportsFileWithMaxCount</key><integer>20</integer>
+<key>NSExtensionActivationSupportsFileWithMaxCount</key><integer>50</integer>
 <key>NSExtensionActivationSupportsWebURLWithMaxCount</key><integer>1</integer>
 <key>NSExtensionActivationSupportsText</key><true/>
 </dict></dict></dict></dict></plist>

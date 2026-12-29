@@ -147,3 +147,15 @@
 "Rostro al centro" = "Face in the center";
 "No se detecta ningún rostro" = "No face detected";
 "Rostros detectados: %lld" = "Faces detected: %lld";
+"Fotos: %lld" = "Photos: %lld";
+"Describir fotos pendientes" = "Describe pending photos";
+"Foto %lld" = "Photo %lld";
+"Foto anterior" = "Previous photo";
+"Foto siguiente" = "Next photo";
+"Abrir en chat" = "Open in chat";
+"Reintentar foto %lld" = "Retry photo %lld";
+"Fotos compartidas" = "Shared photos";
+"Cerrar" = "Close";
+"Preparando foto %lld" = "Preparing photo %lld";
+"Describiendo foto %lld" = "Describing photo %lld";
+"Describe la primera foto." = "Describe the first photo.";

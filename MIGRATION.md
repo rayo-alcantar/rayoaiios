@@ -51,3 +51,7 @@ CI para simulador iPhone con XCUITest en ambos idiomas, auditoría de contraste,
 ## Cámara guiada
 
 Vision detecta rostros localmente y anuncia izquierda, centro, derecha o cantidad. Captura tras tres muestras centradas, cámara frontal y trasera, linterna, retrato por segmentación, siete fondos y foto personalizada. Trece pruebas Swift correctas, incluida estabilidad de encuadre. Falta probar en dispositivo y ajustar orientación, calidad, iluminación automática y profundidad por hardware.
+
+## Lotes compartidos
+
+Tres o más fotos compartidas abren una cola secuencial con reducción a 2048 px, anuncios de progreso, reintentos, navegación y persistencia individual. Dos fotos quedan en un solo chat. Máximo de 50 elementos y 100 MB en total. Pendiente prueba desde Fotos, tratamiento de lotes por encima del límite y previsualización de cada imagen.

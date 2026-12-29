@@ -15,6 +15,7 @@ struct Workspace: View {
     @Environment(\.scenePhase) private var phase
     @AppStorage("autoShare") private var autoShare = false
     @State private var incoming: URL?
+    @State private var batch: PhotoBatch?
     @AppStorage("theme") private var theme = "system"
     @AppStorage("largerText") private var largerText = false
     @Environment(\.dynamicTypeSize) private var systemSize
@@ -57,6 +58,15 @@ struct Workspace: View {
             Tools { file in attach(file); tab = 0 }
                 .disabled(busy).tabItem { Label("Herramientas", systemImage: "wrench.and.screwdriver") }.tag(3)
             settings.tabItem { Label("Ajustes", systemImage: "gearshape") }.tag(2)
+        }
+        .sheet(item: $batch, onDismiss: {
+            incoming = try? Inbox.next()
+            Task {
+                do { history = try await archive.list() }
+                catch { message = String(localized: "No se pudieron leer los datos protegidos.") }
+            }
+        }) { batch in
+            BatchView(batch: batch, archive: archive, opened: open)
         }
         .preferredColorScheme(theme == "dark" ? .dark : theme == "light" ? .light : nil)
         .dynamicTypeSize(largerText ? max(systemSize, .xxLarge) : systemSize)
@@ -371,6 +381,7 @@ struct Workspace: View {
     }
 
     private func checkInbox() {
+        guard batch == nil else { return }
         incoming = try? Inbox.next()
         if let incoming, !busy, draft.isEmpty, media.isEmpty, consent, !key.isEmpty {
             tab = 0
@@ -382,8 +393,13 @@ struct Workspace: View {
         do {
             var items: [Media] = []
             var text: [String] = []
-            for file in try FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: nil)
-                .sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
+            let files = try FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: nil)
+                .sorted(by: { $0.lastPathComponent < $1.lastPathComponent })
+            if files.count >= 3 && files.allSatisfy({ UTType(filenameExtension: $0.pathExtension)?.conforms(to: .image) == true }) {
+                batch = PhotoBatch(files: files, folder: url)
+                return
+            }
+            for file in files {
                 if file.pathExtension == "txt" {
                     text.append(try String(contentsOf: file, encoding: .utf8))
                 } else if let mime = UTType(filenameExtension: file.pathExtension)?.preferredMIMEType {
@@ -394,6 +410,9 @@ struct Workspace: View {
             open(Conversation())
             media = items
             draft = text.joined(separator: "\n")
+            if items.count == 2 && items.allSatisfy({ $0.mimeType.hasPrefix("image/") }) && draft.isEmpty {
+                draft = String(localized: "Describe la primera foto.")
+            }
             incoming = try? Inbox.next()
             if autoShare, consent, !key.isEmpty {
                 busy = true
