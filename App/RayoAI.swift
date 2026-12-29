@@ -427,8 +427,9 @@ struct Workspace: View {
             var text: [String] = []
             let files = try FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: nil)
                 .sorted(by: { $0.lastPathComponent < $1.lastPathComponent })
-            if files.count >= 3 && files.allSatisfy({ UTType(filenameExtension: $0.pathExtension)?.conforms(to: .image) == true }) {
-                batch = PhotoBatch(files: files, folder: url)
+            if files.contains(where: { $0.lastPathComponent == "queue.json" }) ||
+                (files.count >= 3 && files.allSatisfy({ UTType(filenameExtension: $0.pathExtension)?.conforms(to: .image) == true })) {
+                batch = PhotoBatch(queue: try PhotoQueue.open(in: url, photos: files), folder: url)
                 return
             }
             for file in files {

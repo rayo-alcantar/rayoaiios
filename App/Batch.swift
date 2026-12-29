@@ -5,7 +5,8 @@ import UniformTypeIdentifiers
 
 struct PhotoBatch: Identifiable {
     let id = UUID()
-    let files: [URL]
+    let queue: PhotoQueue
+    var files: [URL] { queue.entries.map { folder.appendingPathComponent($0.filename) } }
     let folder: URL
 
     static func image(_ file: URL) throws -> Media {
@@ -32,6 +33,7 @@ struct BatchView: View {
     @AppStorage("detail") private var detail = DescriptionDetail.extensive
     @AppStorage("consent") private var consent = false
     @AppStorage("autoShare") private var autoShare = false
+    @State private var restored = false
     @State private var completed: [Int: ConversationSummary] = [:]
     @State private var failed = Set<Int>()
     @State private var selected = 0
@@ -53,6 +55,8 @@ struct BatchView: View {
                 if error { Text("Revisa los permisos, la clave de Gemini y la conexión.") }
                 if let item = completed[selected] {
                     Text("Foto \(selected + 1)").font(.headline)
+                    BatchPreview(archive: archive, id: item.id)
+                        .id(item.id)
                     Text(item.description).textSelection(.enabled)
                     Button("Foto anterior") { move(-1) }.disabled(!completed.keys.contains { $0 < selected })
                     Button("Foto siguiente") { move(1) }.disabled(!completed.keys.contains { $0 > selected })
@@ -76,6 +80,23 @@ struct BatchView: View {
             .navigationTitle("Fotos compartidas")
             .toolbar { Button("Cerrar") { dismiss() } }
             .task(id: iteration) {
+                if !restored {
+                    do {
+                        let history = try await archive.list()
+                        let saved = Dictionary(uniqueKeysWithValues: history.map { ($0.id, $0) })
+                        for (index, entry) in batch.queue.entries.enumerated() {
+                            if let summary = saved[entry.conversationID] {
+                                completed[index] = summary
+                                selected = index
+                            }
+                        }
+                        restored = true
+                        if completed.count == batch.files.count {
+                            try FileManager.default.removeItem(at: batch.folder)
+                            return
+                        }
+                    } catch { error = true; return }
+                }
                 guard consent, autoShare || iteration > 0 else { return }
                 await process()
             }
@@ -105,13 +126,13 @@ struct BatchView: View {
                     language: Locale.preferredLanguages.first ?? "es", history: [],
                     question: String(localized: "Describe el contenido adjunto."), media: [file])
                 try Task.checkCancellation()
-                var chat = Conversation()
+                var chat = batch.queue.conversation(at: index)
                 chat.append(turn)
                 chat.title = String(turn.answer.prefix(70))
                 try await archive.save(chat)
                 completed[index] = ConversationSummary(chat)
                 selected = index
-                try FileManager.default.removeItem(at: url)
+                try? FileManager.default.removeItem(at: url)
             } catch {
                 if Task.isCancelled { return }
                 failed.insert(index)
@@ -124,5 +145,26 @@ struct BatchView: View {
     private func announce(_ text: String) {
         active = text
         UIAccessibility.post(notification: .announcement, argument: text)
+    }
+}
+
+private struct BatchPreview: View {
+    let archive: Archive
+    let id: UUID
+    @State private var image: UIImage?
+
+    var body: some View {
+        Group {
+            if let image {
+                Image(uiImage: image).resizable().scaledToFit().frame(maxHeight: 260)
+                    .accessibilityHidden(true)
+            } else {
+                Color.clear.frame(height: 1).accessibilityHidden(true)
+            }
+        }.task {
+            guard let chat = try? await archive.load(id), !Task.isCancelled,
+                  let data = chat.turns.first?.media.first?.data else { return }
+            image = UIImage(data: data)
+        }
     }
 }
