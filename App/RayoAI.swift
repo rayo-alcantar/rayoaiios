@@ -36,6 +36,16 @@ struct RayoAI: App {
     }
 }
 
+private struct SendButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundStyle(isEnabled ? Color(uiColor: RayoAI.accent) : Color(uiColor: .label))
+            .opacity(configuration.isPressed ? 0.75 : 1)
+    }
+}
+
 struct Workspace: View {
     @Environment(\.scenePhase) private var phase
     @AppStorage("autoShare") private var autoShare = false
@@ -234,7 +244,9 @@ struct Workspace: View {
                             sending = Task { await send() }
                         } label: {
                             Label("Enviar a Gemini", systemImage: "paperplane.fill").frame(minHeight: 44)
-                        }.disabled(media.isEmpty && draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        }
+                        .buttonStyle(SendButtonStyle())
+                        .disabled(media.isEmpty && draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     }
                 }
             }
