@@ -1,4 +1,5 @@
 import SwiftUI
+import PDFKit
 import RayoCore
 import UniformTypeIdentifiers
 
@@ -8,7 +9,9 @@ struct DocumentReader: View {
     @AppStorage("consent") private var consent = false
     @State private var file: Media?
     @State private var selecting = false
-    @State private var document: AccessibleDocument?
+    @State private var progress: DocumentProgress?
+    @State private var loading = false
+    private var document: AccessibleDocument? { progress?.document }
     @State private var work: Task<Void, Never>?
     @State private var failed = false
     @State private var exporting = false
@@ -18,11 +21,21 @@ struct DocumentReader: View {
         List {
             Text("Gemini recibirá el PDF para identificar títulos, tablas y figuras. Verifica las cifras y el texto con el original.")
             if !consent { Text("Autoriza el envío en Ajustes.") }
-            if work == nil {
+            if let progress {
+                ProgressView(value: Double(progress.completed), total: Double(progress.pageCount)) {
+                    Text("Páginas procesadas: \(progress.completed) de \(progress.pageCount)")
+                }
+            }
+            if loading {
+                ProgressView("Procesando…")
+            } else if work == nil {
                 Button("Seleccionar PDF") { selecting = true }
                 if let file {
-                    Button("Analizar con Gemini") { work = Task { await analyze(file) } }
-                        .disabled(!consent)
+                    if progress == nil || progress?.next != nil {
+                        Button(progress == nil ? "Analizar con Gemini" : "Continuar análisis") {
+                            work = Task { await analyze(file) }
+                        }.disabled(!consent)
+                    }
                     Button("Adjuntar a la conversación") { attach(file) }
                 }
             } else {
@@ -33,6 +46,7 @@ struct DocumentReader: View {
             if let document {
                 Section {
                     Text(document.titulo).font(.title2).accessibilityAddTraits(.isHeader)
+                    if progress?.next != nil { Text("Resultado parcial") }
                     ShareLink(item: document.text) { Text("Compartir") }
                     Button("Guardar como PDF") {
                         output = PDFExport(text: document.text)
@@ -49,15 +63,13 @@ struct DocumentReader: View {
             guard let url = try? result.get() else { return }
             failed = false
             file = nil
-            document = nil
-            guard url.startAccessingSecurityScopedResource() else { failed = true; return }
-            defer { url.stopAccessingSecurityScopedResource() }
-            do {
-                guard let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize, size < 100_000_000 else {
-                    throw Gemini.Failure.tooLarge
-                }
-                file = Media(try Data(contentsOf: url), mimeType: "application/pdf")
-            } catch { failed = true }
+            progress = nil
+            loading = true
+            Task {
+                defer { loading = false }
+                do { file = try await FileImport.read(url) }
+                catch { failed = true }
+            }
         }
         .fileExporter(isPresented: $exporting, document: output, contentType: .pdf,
                       defaultFilename: "RayoAI") { result in
@@ -65,6 +77,7 @@ struct DocumentReader: View {
             output = nil
         }
         .onDisappear { work?.cancel() }
+        .onChange(of: consent) { _, allowed in if !allowed { work?.cancel() } }
     }
 
     @ViewBuilder private func block(_ item: AccessibleDocument.Element) -> some View {
@@ -85,12 +98,48 @@ struct DocumentReader: View {
         defer { work = nil }
         failed = false
         do {
-            let turn = try await Gemini.send(key: Credential.read(), model: model, detail: .extensive,
-                language: Locale.preferredLanguages.first ?? "es", history: [],
-                question: AccessibleDocument.instruction, media: [file])
-            try Task.checkCancellation()
-            document = try AccessibleDocument.parse(turn.answer)
+            let key = try Credential.read()
+            let reader = PageReader()
+            let count = try await reader.open(file.data)
+            if progress == nil { progress = try DocumentProgress(pageCount: count) }
+            while let range = progress?.next {
+                try Task.checkCancellation()
+                let fragment = try await reader.render(range)
+                try Task.checkCancellation()
+                guard consent else { return }
+                let prompt = AccessibleDocument.instruction +
+                    " This is the fragment covering pages \(range.lowerBound + 1) to \(range.upperBound) of \(count)."
+                let turn = try await Gemini.send(key: key, model: model, detail: .extensive,
+                    language: Locale.preferredLanguages.first ?? "es", history: [],
+                    question: prompt, media: [fragment])
+                try Task.checkCancellation()
+                try progress?.accept(turn.answer, for: range)
+            }
             UIAccessibility.post(notification: .announcement, argument: String(localized: "Resultado disponible"))
         } catch { failed = !Task.isCancelled }
+    }
+}
+
+private actor PageReader {
+    private var source: PDFDocument?
+
+    func open(_ data: Data) throws -> Int {
+        guard let pdf = PDFDocument(data: data), !pdf.isLocked, pdf.allowsCopying,
+              pdf.pageCount > 0 else { throw CocoaError(.fileReadNoPermission) }
+        source = pdf
+        return pdf.pageCount
+    }
+
+    func render(_ range: Range<Int>) throws -> Media {
+        let fragment = PDFDocument()
+        for index in range {
+            try Task.checkCancellation()
+            guard let page = source?.page(at: index)?.copy() as? PDFPage else {
+                throw CocoaError(.fileReadCorruptFile)
+            }
+            fragment.insert(page, at: fragment.pageCount)
+        }
+        guard let data = fragment.dataRepresentation() else { throw CocoaError(.fileReadCorruptFile) }
+        return Media(data, mimeType: "application/pdf")
     }
 }

@@ -229,3 +229,6 @@
 "Temporizador desactivado" = "Temporizador desactivado";
 "%lld segundos" = "%lld segundos";
 "Revisa el archivo. El límite es de 550 MiB para video local y 100 MB para otros adjuntos." = "Revisa el archivo. El límite es de 550 MiB para video local y 100 MB para otros adjuntos.";
+"Páginas procesadas: %lld de %lld" = "Páginas procesadas: %lld de %lld";
+"Continuar análisis" = "Continuar análisis";
+"Resultado parcial" = "Resultado parcial";

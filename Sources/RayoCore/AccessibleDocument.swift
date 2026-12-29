@@ -50,3 +50,31 @@ public struct AccessibleDocument: Decodable, Sendable {
         return document
     }
 }
+
+public struct DocumentProgress: Sendable {
+    public private(set) var completed = 0
+    public let pageCount: Int
+    public private(set) var document: AccessibleDocument?
+
+    public init(pageCount: Int) throws {
+        guard pageCount > 0 else { throw Gemini.Failure.empty }
+        self.pageCount = pageCount
+    }
+
+    public var next: Range<Int>? {
+        guard completed < pageCount else { return nil }
+        return completed..<(completed + min(4, pageCount - completed))
+    }
+
+    public mutating func accept(_ response: String, for pages: Range<Int>) throws {
+        guard pages == next else { throw Gemini.Failure.empty }
+        let part = try AccessibleDocument.parse(response)
+        if let first = document {
+            document = AccessibleDocument(idioma: first.idioma, titulo: first.titulo,
+                                          elementos: first.elementos + part.elementos)
+        } else {
+            document = part
+        }
+        completed = pages.upperBound
+    }
+}
