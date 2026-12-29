@@ -241,3 +241,17 @@
 "No se pudo transcribir. Inténtalo de nuevo." = "Transcription failed. Try again.";
 "Al transcribir se envía el audio a Gemini. Si falla, RayoAI intenta reconocerlo en el dispositivo." = "Transcription sends audio to Gemini. If it fails, RayoAI tries speech recognition on your device.";
 "Preferencias" = "Preferences";
+"Configurar Gemini" = "Set up Gemini";
+"Explorar la app" = "Explore the app";
+"No sé cómo obtener una clave de API" = "How do I get an API key?";
+"Para empezar, configura tu clave de Google AI Studio en Ajustes. También puedes explorar la app sin enviar nada." = "To get started, set up your Google AI Studio key in Settings. You can also explore the app without sending anything.";
+"Cómo obtener una clave" = "Getting an API key";
+"1. Abre Google AI Studio e inicia sesión con tu cuenta de Google." = "1. Open Google AI Studio and sign in with your Google account.";
+"2. Crea una clave de API, selecciona un proyecto y copia la clave. No la compartas." = "2. Create an API key, select a project and copy the key. Keep it private.";
+"3. Vuelve a Ajustes de RayoAI, pega la clave y pulsa Guardar clave. Revisa qué recibe Google antes de permitir el envío." = "3. Return to RayoAI Settings, paste the key and tap Save key. Review what Google receives before allowing sending.";
+"Primeros pasos" = "Getting started";
+"En Inicio, escribe una pregunta o adjunta una foto y pulsa Enviar a Gemini. En Historial puedes retomar la conversación." = "In Home, type a question or attach a photo and tap Send to Gemini. Open History to resume the conversation.";
+"Permisos" = "Permissions";
+"La cámara y el micrófono se solicitan al usar esas funciones. Puedes elegir fotos sin dar acceso a toda la galería." = "Camera and microphone access is requested when you use those features. You can choose photos without sharing your entire library.";
+"Abrir ajustes de iOS" = "Open iOS Settings";
+"Puedes cambiar los permisos en los ajustes de iOS." = "You can change permissions in iOS Settings.";

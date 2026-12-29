@@ -51,6 +51,10 @@ struct Workspace: View {
     @State private var files = false
     @State private var busy = false
     @State private var message: String?
+    @AppStorage("welcomeCompleted") private var welcomeCompleted = false
+    @State private var loaded = false
+    @State private var cameraDenied = false
+    @State private var savedCredential = ""
     @State private var key = ""
     @State private var tab = 0
     @State private var filter = ""
@@ -66,6 +70,56 @@ struct Workspace: View {
     @State private var sending: Task<Void, Never>?
 
     var body: some View {
+        Group {
+            if !loaded {
+                ProgressView()
+            } else if !welcomeCompleted {
+                NavigationStack {
+                    Welcome { configure in
+                        tab = configure ? 2 : 0
+                        welcomeCompleted = true
+                        checkInbox()
+                    }
+                }
+            } else {
+                mainTabs
+            }
+        }
+        .preferredColorScheme(theme == "dark" ? .dark : theme == "light" ? .light : nil)
+        .dynamicTypeSize(largerText ? max(systemSize, .xxLarge) : systemSize)
+        .task {
+            guard !loaded else { return }
+            defer { loaded = true }
+            do {
+                key = try Credential.read()
+                savedCredential = key
+                if !key.isEmpty { welcomeCompleted = true }
+                history = try await archive.list()
+                checkInbox()
+            } catch { message = String(localized: "No se pudieron leer los datos protegidos.") }
+        }
+        .onChange(of: consent) { _, allowed in
+            if !allowed { sending?.cancel(); autoShare = false; quickCapture = false }
+        }
+        .privacySensitive()
+        .overlay {
+            if phase != .active { Color(uiColor: .systemBackground).ignoresSafeArea() }
+        }
+        .onChange(of: phase) { _, value in
+            if value == .background { speaker.stopSpeaking(at: .immediate) }
+            if value == .active && loaded && !busy {
+                checkInbox()
+                Task {
+                    if let entries = try? await archive.list() { history = entries }
+                }
+            }
+        }
+        .alert("RayoAI", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
+            Button("Aceptar") {}
+        } message: { Text(message ?? "") }
+    }
+
+    private var mainTabs: some View {
         TabView(selection: $tab) {
             home.tabItem { Label("Inicio", systemImage: "bolt.fill") }.tag(0)
             library.tabItem { Label("Historial", systemImage: "clock") }.tag(1)
@@ -82,35 +136,6 @@ struct Workspace: View {
         }) { batch in
             BatchView(batch: batch, archive: archive, opened: open)
         }
-        .preferredColorScheme(theme == "dark" ? .dark : theme == "light" ? .light : nil)
-        .dynamicTypeSize(largerText ? max(systemSize, .xxLarge) : systemSize)
-        .task {
-            do {
-                key = try Credential.read()
-                if key.isEmpty || !consent { tab = 2 }
-                history = try await archive.list()
-                checkInbox()
-            } catch { message = String(localized: "No se pudieron leer los datos protegidos.") }
-        }
-        .onChange(of: consent) { _, allowed in
-            if !allowed { sending?.cancel(); autoShare = false; quickCapture = false }
-        }
-        .privacySensitive()
-        .overlay {
-            if phase != .active { Color(uiColor: .systemBackground).ignoresSafeArea() }
-        }
-        .onChange(of: phase) { _, value in
-            if value == .background { speaker.stopSpeaking(at: .immediate) }
-            if value == .active && !busy {
-                checkInbox()
-                Task {
-                    if let entries = try? await archive.list() { history = entries }
-                }
-            }
-        }
-        .alert("RayoAI", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
-            Button("Aceptar") {}
-        } message: { Text(message ?? "") }
     }
 
     private var home: some View {
@@ -124,6 +149,12 @@ struct Workspace: View {
                             do { try FileManager.default.removeItem(at: incoming); checkInbox() }
                             catch { message = String(localized: "No se pudo actualizar el historial.") }
                         }
+                    }
+                }
+                if !consent || key.isEmpty || key != savedCredential {
+                    Section(header: SectionTitle("Primeros pasos")) {
+                        Text("Guarda la clave y autoriza el envío a Gemini.")
+                        Button("Configurar Gemini") { tab = 2 }.frame(minHeight: 44)
                     }
                 }
                 if chat.turns.isEmpty {
@@ -158,7 +189,7 @@ struct Workspace: View {
                         }.disabled(busy).frame(minHeight: 44)
                     }
                     Button {
-                        guard consent, !key.isEmpty else {
+                        guard consent, !key.isEmpty, key == savedCredential else {
                             tab = 2
                             message = String(localized: "Guarda la clave y autoriza el envío a Gemini.")
                             return
@@ -200,6 +231,10 @@ struct Workspace: View {
                     }
                 }
             }
+            .alert("Revisa el permiso de cámara.", isPresented: $cameraDenied) {
+                Button("Abrir ajustes de iOS") { openSystemSettings() }
+                Button("Cancelar", role: .cancel) {}
+            }
             .fullScreenCover(isPresented: $guided) { GuidedCamera { addImage($0) } }
             .fullScreenCover(isPresented: $camera) {
                 Camera { image in
@@ -219,12 +254,23 @@ struct Workspace: View {
         }
     }
 
+    private func openCamera(guidedMode: Bool) {
+        Task {
+            guard await AVCaptureDevice.requestAccess(for: .video) else {
+                cameraDenied = true
+                return
+            }
+            guard tab == 0, phase != .background else { return }
+            if guidedMode { guided = true } else { camera = true }
+        }
+    }
+
     @ViewBuilder private var attachments: some View {
         Group {
             if UIImagePickerController.isSourceTypeAvailable(.camera) {
-                Button("Cámara guiada") { guided = true }.frame(minHeight: 44)
+                Button("Cámara guiada") { openCamera(guidedMode: true) }.frame(minHeight: 44)
                 Button {
-                    camera = true
+                    openCamera(guidedMode: false)
                 } label: { Label("Cámara", systemImage: "camera").frame(minHeight: 44) }
             }
             PhotosPicker(selection: $pictures, maxSelectionCount: maxImages, selectionBehavior: .ordered, matching: .images) {
@@ -370,7 +416,7 @@ struct Workspace: View {
         NavigationStack {
             Form {
                 NavigationLink("Bienvenido a RayoAI") {
-                    List { Welcome() }.navigationTitle("RayoAI")
+                    Welcome()
                 }
                 Section(header: SectionTitle("Google Gemini")) {
                     Text("Al enviar, Google recibe tu mensaje, los adjuntos y los turnos anteriores de esta conversación. El historial se guarda en este dispositivo.")
@@ -386,6 +432,7 @@ struct Workspace: View {
                         do {
                             key = key.trimmingCharacters(in: .whitespacesAndNewlines)
                             try Credential.save(key)
+                            savedCredential = key
                             if !key.isEmpty && consent { tab = 0 }
                             announce(String(localized: "Ajustes guardados"))
                         } catch { message = String(localized: "No se pudo guardar la clave.") }
@@ -459,9 +506,9 @@ struct Workspace: View {
     }
 
     private func checkInbox() {
-        guard batch == nil, !dictating else { return }
+        guard welcomeCompleted, batch == nil, !dictating else { return }
         incoming = try? Inbox.next()
-        if let incoming, !busy, draft.isEmpty, media.isEmpty, consent, !key.isEmpty {
+        if let incoming, !busy, draft.isEmpty, media.isEmpty, consent, !key.isEmpty, key == savedCredential {
             tab = 0
             if autoShare { importShare(incoming) }
         }
@@ -493,7 +540,7 @@ struct Workspace: View {
                 draft = String(localized: "Describe la primera foto.")
             }
             incoming = try? Inbox.next()
-            if autoShare, consent, !key.isEmpty {
+            if autoShare, consent, !key.isEmpty, key == savedCredential {
                 busy = true
                 sending = Task { await send() }
             }

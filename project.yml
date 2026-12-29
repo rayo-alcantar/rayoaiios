@@ -22,7 +22,7 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_NSCameraUsageDescription: "RayoAI usa la cámara para describir lo que tienes delante."
         INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: "Guarda en Fotos las imágenes que elijas."
-        INFOPLIST_KEY_NSMicrophoneUsageDescription: "RayoAI graba el audio que quieras adjuntar a una conversación."
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: "RayoAI usa el micrófono para dictar mensajes, usar Gemini Live y adjuntar audio."
         INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: "RayoAI usa el reconocimiento local para transcribir mensajes cuando Gemini falla."
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES

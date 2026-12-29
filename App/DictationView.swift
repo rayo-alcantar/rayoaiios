@@ -21,6 +21,9 @@ struct DictationView: View {
             Form {
                 Text("Al transcribir se envía el audio a Gemini. Si falla, RayoAI intenta reconocerlo en el dispositivo.")
                 if !status.isEmpty { Text(status) }
+                if AVAudioApplication.shared.recordPermission == .denied {
+                    Button("Abrir ajustes de iOS") { openSystemSettings() }.frame(minHeight: 44)
+                }
                 if job != nil {
                     ProgressView("Procesando…")
                 } else if recorder != nil {
