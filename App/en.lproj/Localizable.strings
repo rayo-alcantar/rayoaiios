@@ -216,3 +216,6 @@
 "Imagen" = "Image";
 "Compartir imagen" = "Share image";
 "No se pudo guardar la imagen." = "Unable to save the image.";
+"Restaurar original" = "Restore original";
+"Revisar texto con Gemini" = "Review text with Gemini";
+"Hay fragmentos sin verificar. Compara con el original." = "Some passages are unverified. Compare with the original.";

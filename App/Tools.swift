@@ -14,6 +14,10 @@ struct Tools: View {
     @State private var pdf = false
     @State private var exporting = false
     @State private var document: PDFExport?
+    @AppStorage("consent") private var consent = false
+    @AppStorage("model") private var model = Gemini.models[0]
+    @State private var original: String?
+    @State private var review: Task<Void, Never>?
     @State private var output = ""
     @State private var error: String?
     @State private var processing = false
@@ -68,6 +72,20 @@ struct Tools: View {
                 if !output.isEmpty {
                     Section("Resultado") {
                         Text(output).textSelection(.enabled)
+                        if let original {
+                            Button("Restaurar original") {
+                                output = original
+                                self.original = nil
+                                error = nil
+                            }
+                        } else if consent && output.count <= 12_000 {
+                            Button("Revisar texto con Gemini") {
+                                review = Task { await correct() }
+                            }.disabled(review != nil)
+                        }
+                        if review != nil {
+                            Button("Cancelar") { review?.cancel() }
+                        }
                         ShareLink(item: output) { Label("Compartir", systemImage: "square.and.arrow.up") }
                         Button("Adjuntar a la conversación") {
                             attach(Media(Data(output.utf8), mimeType: "text/plain"))
@@ -76,7 +94,7 @@ struct Tools: View {
                             document = PDFExport(text: output)
                             exporting = true
                         }.frame(minHeight: 44)
-                        Button("Borrar resultado") { output = "" }.frame(minHeight: 44)
+                        Button("Borrar resultado") { output = ""; original = nil; review?.cancel() }.frame(minHeight: 44)
                     }
                 }
             }
@@ -87,6 +105,7 @@ struct Tools: View {
                     QRScanner { code in
                         scanning = false
                         if let code {
+                            original = nil
                             output = code
                             error = nil
                             UIAccessibility.post(notification: .announcement, argument: code)
@@ -115,7 +134,7 @@ struct Tools: View {
                     guard let doc = PDFDocument(url: url), !doc.isLocked else { return nil }
                     return (0..<doc.pageCount).compactMap { index -> String? in
                         guard let page = doc.page(at: index) else { return nil }
-                        if let text = page.string, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        if let text = page.string, OCRReview.hasText(text) {
                             return text
                         }
                         return autoreleasepool {
@@ -129,11 +148,27 @@ struct Tools: View {
                     }.joined(separator: "\n\n")
                 }
             }
-            .onDisappear { endRecording(send: false) }
+            .onDisappear { endRecording(send: false); review?.cancel() }
             .onChange(of: phase) { _, value in
                 if value == .background { endRecording(send: false) }
             }
         }
+    }
+
+    @MainActor private func correct() async {
+        defer { review = nil }
+        let source = output
+        do {
+            let turn = try await Gemini.send(key: Credential.read(), model: model, detail: .medium,
+                language: Locale.preferredLanguages.first ?? "es", history: [],
+                question: OCRReview.prompt(for: source), media: [])
+            guard !Task.isCancelled, output == source, consent else { return }
+            let result = OCRReview.apply(source, response: turn.answer)
+            original = source
+            output = result.text
+            error = result.needsReview ? String(localized: "Hay fragmentos sin verificar. Compara con el original.") : nil
+            UIAccessibility.post(notification: .announcement, argument: error ?? String(localized: "Resultado disponible"))
+        } catch { if !Task.isCancelled { fail() } }
     }
 
     private func scan(_ data: Data) {
@@ -147,6 +182,8 @@ struct Tools: View {
 
     private func process(_ work: @escaping @Sendable () -> String?) {
         output = ""
+        original = nil
+        review?.cancel()
         error = nil
         processing = true
         Task {

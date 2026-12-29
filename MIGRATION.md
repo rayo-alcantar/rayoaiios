@@ -87,3 +87,7 @@ Lectura por bloques de encabezados, párrafos, tablas con encabezados asociados,
 ## Interacción y protección
 
 VisionKit para QR continuo en hardware compatible con alternativa de captura fotográfica, miniaturas de imágenes en el chat, guardado explícito en Fotos y compartir. Grabaciones temporales protegidas, ocultación de la pantalla principal al pasar a segundo plano y cancelación del envío de chat al desautorizar Gemini. Diecisiete pruebas aprobadas en Debug y Release del paquete. Validación de recursos con 218 textos y tres permisos por idioma.
+
+## Revisión de OCR
+
+Revisión explícita de texto con posibilidad de restaurar el original. Solo se aceptan cambios pequeños en palabras únicas de la línea indicada. Se rechazan conflictos, inserciones libres, alteraciones de cifras y puntuación. Se portaron cuatro casos completos de PdfTextRemediationTest de Android y una prueba de entradas inválidas. Veintidós pruebas correctas en Debug.

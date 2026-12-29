@@ -216,3 +216,6 @@
 "Imagen" = "Imagen";
 "Compartir imagen" = "Compartir imagen";
 "No se pudo guardar la imagen." = "No se pudo guardar la imagen.";
+"Restaurar original" = "Restaurar original";
+"Revisar texto con Gemini" = "Revisar texto con Gemini";
+"Hay fragmentos sin verificar. Compara con el original." = "Hay fragmentos sin verificar. Compara con el original.";
