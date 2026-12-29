@@ -43,3 +43,7 @@ Búsqueda por título y primera descripción, filtros de favoritos y ocultos, se
 ## Compartir hacia la app
 
 RayoShare recibe imágenes, archivos compatibles, texto y enlaces HTTPS. Importación desde App Group al abrir RayoAI y descripción automática opcional. La clave permanece en el proceso principal. Sintaxis y plists validados. Pendiente activar el grupo en los perfiles de Apple y probar desde Fotos, Safari y Archivos.
+
+## Validación de interfaz
+
+CI para simulador iPhone con XCUITest en ambos idiomas, auditoría de contraste, tamaño táctil y descripción de elementos y conservación del xcresult. Añadido manifiesto de uso de preferencias y reloj monotónico. Sintaxis, YAML, shell y plist comprobados en Linux. No se ha ejecutado CI ni se han verificado las declaraciones finales de privacidad en App Store Connect.

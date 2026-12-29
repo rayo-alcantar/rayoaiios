@@ -45,8 +45,23 @@ targets:
         MARKETING_VERSION: "1.0"
         CURRENT_PROJECT_VERSION: "1"
         TARGETED_DEVICE_FAMILY: "1,2"
+  RayoUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies:
+      - target: RayoAI
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.rayoai.ios.uitests
+        TEST_TARGET_NAME: RayoAI
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "5.0"
 schemes:
   RayoAI:
     build:
       targets:
         RayoAI: all
+    test:
+      targets:
+        - RayoUITests
