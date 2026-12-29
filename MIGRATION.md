@@ -47,3 +47,7 @@ RayoShare recibe imágenes, archivos compatibles, texto y enlaces HTTPS. Importa
 ## Validación de interfaz
 
 CI para simulador iPhone con XCUITest en ambos idiomas, auditoría de contraste, tamaño táctil y descripción de elementos y conservación del xcresult. Añadido manifiesto de uso de preferencias y reloj monotónico. Sintaxis, YAML, shell y plist comprobados en Linux. No se ha ejecutado CI ni se han verificado las declaraciones finales de privacidad en App Store Connect.
+
+## Cámara guiada
+
+Vision detecta rostros localmente y anuncia izquierda, centro, derecha o cantidad. Captura tras tres muestras centradas, cámara frontal y trasera, linterna, retrato por segmentación, siete fondos y foto personalizada. Trece pruebas Swift correctas, incluida estabilidad de encuadre. Falta probar en dispositivo y ajustar orientación, calidad, iluminación automática y profundidad por hardware.

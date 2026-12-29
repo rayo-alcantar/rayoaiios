@@ -32,6 +32,7 @@ struct Workspace: View {
     @State private var media: [Media] = []
     @State private var pictures: [PhotosPickerItem] = []
     @State private var camera = false
+    @State private var guided = false
     @State private var files = false
     @State private var busy = false
     @State private var message: String?
@@ -128,6 +129,7 @@ struct Workspace: View {
                 Button("Nueva conversación", systemImage: "square.and.pencil") { open(Conversation()) }
                     .disabled(busy)
             }
+            .fullScreenCover(isPresented: $guided) { GuidedCamera { addImage($0) } }
             .fullScreenCover(isPresented: $camera) {
                 Camera { image in
                     camera = false
@@ -151,6 +153,7 @@ struct Workspace: View {
     @ViewBuilder private var attachments: some View {
         Group {
             if UIImagePickerController.isSourceTypeAvailable(.camera) {
+                Button("Cámara guiada") { guided = true }.frame(minHeight: 44)
                 Button {
                     camera = true
                 } label: { Label("Cámara", systemImage: "camera").frame(minHeight: 44) }

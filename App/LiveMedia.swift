@@ -8,20 +8,24 @@ final class FrameSource: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate 
     private let context = CIContext()
     private var last = -Double.infinity
     private let interval: Double
+    private let front: Bool
+    private var device: AVCaptureDevice?
     private let receive: (Data) -> Void
 
-    init(interval: Double, receive: @escaping (Data) -> Void) {
+    init(interval: Double, front: Bool = false, receive: @escaping (Data) -> Void) {
         self.interval = interval
+        self.front = front
         self.receive = receive
     }
 
     func start() throws {
-        guard let device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back) else {
+        guard let device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: front ? .front : .back) else {
             throw CocoaError(.featureUnsupported)
         }
+        self.device = device
         let input = try AVCaptureDeviceInput(device: device)
         let output = AVCaptureVideoDataOutput()
-        session.sessionPreset = .vga640x480
+        session.sessionPreset = interval < 1 ? .hd1280x720 : .vga640x480
         guard session.canAddInput(input) else { throw CocoaError(.featureUnsupported) }
         session.addInput(input)
         guard session.canAddOutput(output) else { throw CocoaError(.featureUnsupported) }
@@ -30,11 +34,26 @@ final class FrameSource: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate 
         output.setSampleBufferDelegate(self, queue: queue)
         if let connection = output.connection(with: .video), connection.isVideoRotationAngleSupported(90) {
             connection.videoRotationAngle = 90
+            if front && connection.isVideoMirroringSupported {
+                connection.automaticallyAdjustsVideoMirroring = false
+                connection.isVideoMirrored = true
+            }
         }
         queue.async { [session] in session.startRunning() }
     }
 
-    func stop() { queue.async { [session] in session.stopRunning() } }
+    func light(_ on: Bool) {
+        queue.async { [weak self] in
+            guard let device = self?.device, device.hasTorch, device.isTorchAvailable else { return }
+            do {
+                try device.lockForConfiguration()
+                defer { device.unlockForConfiguration() }
+                device.torchMode = on ? .on : .off
+            } catch { return }
+        }
+    }
+
+    func stop() { light(false); queue.async { [session] in session.stopRunning() } }
 
     func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer,
                        from connection: AVCaptureConnection) {
