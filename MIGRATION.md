@@ -83,3 +83,7 @@ Resolución explícita con los servicios que usa Android para TikTok, Instagram 
 ## PDF estructurado
 
 Lectura por bloques de encabezados, párrafos, tablas con encabezados asociados, descripciones y firmas. Comparte texto o exporta PDF paginado. La conversión con Gemini es explícita. Diecisiete pruebas Swift correctas con orden de lectura y rechazo de documentos vacíos. No se certifica PDF/UA. Pendientes segmentación de documentos extensos y revisión de errores OCR.
+
+## Interacción y protección
+
+VisionKit para QR continuo en hardware compatible con alternativa de captura fotográfica, miniaturas de imágenes en el chat, guardado explícito en Fotos y compartir. Grabaciones temporales protegidas, ocultación de la pantalla principal al pasar a segundo plano y cancelación del envío de chat al desautorizar Gemini. Diecisiete pruebas aprobadas en Debug y Release del paquete. Validación de recursos con 218 textos y tres permisos por idioma.

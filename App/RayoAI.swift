@@ -79,7 +79,15 @@ struct Workspace: View {
                 checkInbox()
             } catch { message = String(localized: "No se pudieron leer los datos protegidos.") }
         }
+        .onChange(of: consent) { _, allowed in
+            if !allowed { sending?.cancel(); autoShare = false; quickCapture = false }
+        }
+        .privacySensitive()
+        .overlay {
+            if phase != .active { Color(uiColor: .systemBackground).ignoresSafeArea() }
+        }
         .onChange(of: phase) { _, value in
+            if value == .background { speaker.stopSpeaking(at: .immediate) }
             if value == .active && !busy {
                 checkInbox()
                 Task {
@@ -95,7 +103,7 @@ struct Workspace: View {
     private var home: some View {
         NavigationStack {
             List {
-                if let incoming {
+                if let incoming, !busy {
                     Section("Contenido compartido") {
                         Button("Importar") { importShare(incoming) }
                             .disabled(busy || !draft.isEmpty || !media.isEmpty)
@@ -114,7 +122,9 @@ struct Workspace: View {
                 ForEach(chat.turns) { turn in
                     Section {
                         Text(turn.question).font(.headline)
-                        if !turn.media.isEmpty { Text("Adjuntos: \(turn.media.count)") }
+                        ForEach(turn.media.indices, id: \.self) { index in
+                            MediaRow(file: turn.media[index], position: index + 1)
+                        }
                         Text(turn.answer).textSelection(.enabled)
                         ViewThatFits {
                             HStack { actions(turn.answer) }

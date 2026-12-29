@@ -9,6 +9,7 @@ import AVFoundation
 struct Tools: View {
     let attach: (Media) -> Void
     @State private var showCamera = false
+    @State private var scanning = false
     @State private var photo: PhotosPickerItem?
     @State private var pdf = false
     @State private var exporting = false
@@ -26,7 +27,13 @@ struct Tools: View {
                 NavigationLink("Modo proactivo") { Monitoring() }.disabled(recording != nil)
                 Section("Código QR") {
                     if UIImagePickerController.isSourceTypeAvailable(.camera) {
-                        Button("Escanear con la cámara") { showCamera = true }.frame(minHeight: 44)
+                        Button("Escanear con la cámara") {
+                            Task {
+                                guard await AVCaptureDevice.requestAccess(for: .video) else { fail(); return }
+                                if QRScanner.available { scanning = true }
+                                else { showCamera = true }
+                            }
+                        }.frame(minHeight: 44)
                     }
                     PhotosPicker(selection: $photo, matching: .images) {
                         Label("Leer QR de una imagen", systemImage: "qrcode").frame(minHeight: 44)
@@ -75,6 +82,20 @@ struct Tools: View {
             }
             .disabled(processing)
             .navigationTitle("Herramientas")
+            .sheet(isPresented: $scanning) {
+                NavigationStack {
+                    QRScanner { code in
+                        scanning = false
+                        if let code {
+                            output = code
+                            error = nil
+                            UIAccessibility.post(notification: .announcement, argument: code)
+                        } else { fail() }
+                    }
+                    .navigationTitle("Código QR")
+                    .toolbar { Button("Cerrar") { scanning = false } }
+                }
+            }
             .fullScreenCover(isPresented: $showCamera) {
                 Camera { image in
                     showCamera = false
@@ -155,6 +176,8 @@ struct Tools: View {
                 AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: 44100,
                 AVNumberOfChannelsKey: 1, AVEncoderBitRateKey: 64000
             ])
+            guard recorder.prepareToRecord() else { throw CocoaError(.fileWriteUnknown) }
+            try FileManager.default.setAttributes([.protectionKey: FileProtectionType.complete], ofItemAtPath: url.path)
             guard recorder.record(forDuration: 600) else { throw CocoaError(.fileWriteUnknown) }
             recording = recorder
             error = nil

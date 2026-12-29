@@ -210,3 +210,9 @@
 "Analizar con Gemini" = "Analyze with Gemini";
 "PDF accesible" = "Accessible PDF";
 "Firma" = "Signature";
+"Adjunto %lld · %@" = "Attachment %lld · %@";
+"Guardar en Fotos" = "Save to Photos";
+"Imagen guardada" = "Image saved";
+"Imagen" = "Image";
+"Compartir imagen" = "Share image";
+"No se pudo guardar la imagen." = "Unable to save the image.";
