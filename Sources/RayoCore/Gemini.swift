@@ -66,7 +66,12 @@ public enum Gemini {
         var role: String?
         var parts: [Part]
     }
+    struct Thinking: Encodable {
+        let thinkingLevel: String
+        let includeThoughts = false
+    }
     private struct Payload: Encodable {
+        let generationConfig: [String: Thinking]
         let systemInstruction: Content
         let contents: [Content]
     }
@@ -107,7 +112,8 @@ public enum Gemini {
         """
         let encoder = JSONEncoder()
         encoder.outputFormatting = .withoutEscapingSlashes
-        let body = try encoder.encode(Payload(systemInstruction: Content(parts: [Part(text: instruction)]),
+        let thinking = Thinking(thinkingLevel: selected == models[0] ? "MINIMAL" : "LOW")
+        let body = try encoder.encode(Payload(generationConfig: ["thinkingConfig": thinking], systemInstruction: Content(parts: [Part(text: instruction)]),
                                               contents: contents))
         guard body.count < 20_000_000 else { throw Failure.tooLarge }
         request.httpBody = body
@@ -147,10 +153,36 @@ public enum Gemini {
                 references[index] = FileReference(fileUri: remote.uri, mimeType: file.mimeType)
             }
         }
-        let request = try request(key: key, model: model, detail: detail, language: language,
-                                  history: history, question: question, media: media, references: references)
-        let (data, response) = try await session.data(for: request)
-        let result = try answer(data, status: (response as? HTTPURLResponse)?.statusCode ?? 0)
-        return Turn(question: question, answer: result, media: media)
+        let candidates = priority(model)
+        for (index, candidate) in candidates.enumerated() {
+            try Task.checkCancellation()
+            let request = try request(key: key, model: candidate, detail: detail, language: language,
+                                      history: history, question: question, media: media, references: references)
+            let (data, response) = try await session.data(for: request)
+            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            if index + 1 < candidates.count && retryable(status) { continue }
+            let result = try answer(data, status: status)
+            return Turn(question: question, answer: result, media: media)
+        }
+        throw Failure.empty
+    }
+
+    static func retryable(_ status: Int) -> Bool {
+        [404, 429, 500, 502, 503, 504].contains(status)
+    }
+
+    public static func priority(_ saved: String) -> [String] {
+        let value = saved.trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: "models/", with: "", options: .anchored).lowercased()
+        let preferred: String
+        switch value {
+        case "gemini-3-flash-preview", "gemini-3.5-flash", "gemini-3.6-flash", "gemini-3.7-flash", "gemini-2.5-pro":
+            preferred = models[1]
+        case "gemini-3.1-pro-preview", "gemini-3-pro-preview":
+            preferred = models[3]
+        default:
+            preferred = models.contains(value) ? value : models[0]
+        }
+        return [preferred] + models.filter { $0 != preferred }
     }
 }

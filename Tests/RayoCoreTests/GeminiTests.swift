@@ -25,3 +25,15 @@ import Testing
     #expect(throws: Gemini.Failure.rejected(429)) { try Gemini.answer(Data(), status: 429) }
     #expect(throws: Gemini.Failure.empty) { try Gemini.answer(Data("{}".utf8), status: 200) }
 }
+
+@Test func fallbackRules() {
+    let order = Gemini.priority("models/gemini-2.5-pro")
+    #expect(order.first == "gemini-4-hydrogen")
+    #expect(Set(order).count == order.count)
+    #expect(Gemini.priority("gemini-3-pro-preview").first == "gemini-4-neon")
+    #expect(Gemini.retryable(429))
+    #expect(Gemini.retryable(503))
+    #expect(!Gemini.retryable(400))
+    #expect(!Gemini.retryable(401))
+    #expect(!Gemini.retryable(403))
+}

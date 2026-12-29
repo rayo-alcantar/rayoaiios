@@ -9,6 +9,8 @@ struct Tools: View {
     @State private var showCamera = false
     @State private var photo: PhotosPickerItem?
     @State private var pdf = false
+    @State private var exporting = false
+    @State private var document: PDFExport?
     @State private var output = ""
     @State private var error: String?
     @State private var processing = false
@@ -59,6 +61,10 @@ struct Tools: View {
                         Button("Adjuntar a la conversación") {
                             attach(Media(Data(output.utf8), mimeType: "text/plain"))
                         }.frame(minHeight: 44)
+                        Button("Guardar como PDF") {
+                            document = PDFExport(text: output)
+                            exporting = true
+                        }.frame(minHeight: 44)
                         Button("Borrar resultado") { output = "" }.frame(minHeight: 44)
                     }
                 }
@@ -70,6 +76,11 @@ struct Tools: View {
                     showCamera = false
                     if let data = image?.jpegData(compressionQuality: 1) { scan(data) }
                 }
+            }
+            .fileExporter(isPresented: $exporting, document: document, contentType: .pdf,
+                          defaultFilename: "RayoAI") { result in
+                if case .failure = result { fail() }
+                document = nil
             }
             .fileImporter(isPresented: $pdf, allowedContentTypes: [.pdf]) { result in
                 guard let url = try? result.get() else { return }

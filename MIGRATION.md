@@ -55,3 +55,7 @@ Vision detecta rostros localmente y anuncia izquierda, centro, derecha o cantida
 ## Lotes compartidos
 
 Tres o más fotos compartidas abren una cola secuencial con reducción a 2048 px, anuncios de progreso, reintentos, navegación y persistencia individual. Dos fotos quedan en un solo chat. Máximo de 50 elementos y 100 MB en total. Pendiente prueba desde Fotos, tratamiento de lotes por encima del límite y previsualización de cada imagen.
+
+## Modelos y exportación
+
+Migración de preferencias antiguas, nivel de razonamiento por modelo y reintentos ordenados ante modelo ausente, cuota o indisponibilidad. Sin reintentos por autenticación. Exportación local mediante Core Text de los resultados a PDF paginado. Catorce pruebas Swift correctas. Pendientes validar modelos y tarifas reales, semántica de tablas y estructura accesible de los PDF exportados.
