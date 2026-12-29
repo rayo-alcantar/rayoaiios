@@ -1,6 +1,6 @@
 import Foundation
 
-public struct Summary: Identifiable, Codable, Sendable {
+public struct ConversationSummary: Identifiable, Codable, Sendable {
     public let id: UUID
     public var title: String
     public let updated: Date
@@ -40,7 +40,7 @@ public actor Archive {
     private func folder(_ id: UUID) -> URL { root.appendingPathComponent(id.uuidString) }
 
     private struct Entry: Codable {
-        let summary: Summary
+        let summary: ConversationSummary
         let turns: [Turn]
     }
 
@@ -51,10 +51,10 @@ public actor Archive {
         return entry
     }
 
-    public func list() throws -> [Summary] {
+    public func list() throws -> [ConversationSummary] {
         try prepare()
         return try FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)
-            .compactMap { url -> Summary? in
+            .compactMap { url -> ConversationSummary? in
                 guard let id = UUID(uuidString: url.lastPathComponent),
                       FileManager.default.fileExists(atPath: url.appendingPathComponent("chat.json").path) else { return nil }
                 return try entry(id).summary
@@ -104,17 +104,17 @@ public actor Archive {
             }
             return record
         }
-        try write(JSONEncoder().encode(Entry(summary: Summary(chat), turns: turns)),
+        try write(JSONEncoder().encode(Entry(summary: ConversationSummary(chat), turns: turns)),
                   to: folder(chat.id).appendingPathComponent("chat.json"))
     }
 
-    public func rename(_ item: Summary) throws {
+    public func rename(_ item: ConversationSummary) throws {
         let previous = try entry(item.id)
         try write(JSONEncoder().encode(Entry(summary: item, turns: previous.turns)),
                   to: folder(item.id).appendingPathComponent("chat.json"))
     }
 
-    public func delete(_ item: Summary) throws {
+    public func delete(_ item: ConversationSummary) throws {
         try FileManager.default.removeItem(at: folder(item.id))
     }
 }

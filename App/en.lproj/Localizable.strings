@@ -190,3 +190,12 @@
 "Eliminar perfil" = "Delete profile";
 "Nuevo perfil" = "New profile";
 "Crear perfil" = "Create profile";
+"Describir captura con RayoAI" = "Describe screenshot with RayoAI";
+"Recibe una imagen de Atajos y envía la captura a Gemini para describir controles y texto." = "Receives an image from Shortcuts and sends the screenshot to Gemini to describe controls and text.";
+"Captura de pantalla" = "Screenshot";
+"Describir ${screenshot}" = "Describe ${screenshot}";
+"Describe esta captura de pantalla para una persona ciega. Incluye el texto visible, controles importantes y el contexto de la pantalla. No agregues información que no sea visible." = "Describe this screenshot for a blind person. Include visible text, important controls, and the screen context. Do not add information that is not visible.";
+"Activa Captura rápida, guarda la clave y autoriza Gemini en Ajustes de RayoAI." = "Enable Quick capture, save your key and authorize Gemini in RayoAI Settings.";
+"Captura rápida" = "Quick capture";
+"Permitir capturas desde Atajos" = "Allow screenshots from Shortcuts";
+"En Atajos combina Tomar captura de pantalla, Describir captura con RayoAI y Leer texto. La captura se envía a Gemini y se guarda en Historial. Puedes asignar el atajo a Tocar atrás." = "In Shortcuts combine Take Screenshot, Describe screenshot with RayoAI and Speak Text. The screenshot is sent to Gemini and saved in History. You can assign the shortcut to Back Tap.";

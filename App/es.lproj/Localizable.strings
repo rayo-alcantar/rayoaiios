@@ -190,3 +190,12 @@
 "Eliminar perfil" = "Eliminar perfil";
 "Nuevo perfil" = "Nuevo perfil";
 "Crear perfil" = "Crear perfil";
+"Describir captura con RayoAI" = "Describir captura con RayoAI";
+"Recibe una imagen de Atajos y envía la captura a Gemini para describir controles y texto." = "Recibe una imagen de Atajos y envía la captura a Gemini para describir controles y texto.";
+"Captura de pantalla" = "Captura de pantalla";
+"Describir ${screenshot}" = "Describir ${screenshot}";
+"Describe esta captura de pantalla para una persona ciega. Incluye el texto visible, controles importantes y el contexto de la pantalla. No agregues información que no sea visible." = "Describe esta captura de pantalla para una persona ciega. Incluye el texto visible, controles importantes y el contexto de la pantalla. No agregues información que no sea visible.";
+"Activa Captura rápida, guarda la clave y autoriza Gemini en Ajustes de RayoAI." = "Activa Captura rápida, guarda la clave y autoriza Gemini en Ajustes de RayoAI.";
+"Captura rápida" = "Captura rápida";
+"Permitir capturas desde Atajos" = "Permitir capturas desde Atajos";
+"En Atajos combina Tomar captura de pantalla, Describir captura con RayoAI y Leer texto. La captura se envía a Gemini y se guarda en Historial. Puedes asignar el atajo a Tocar atrás." = "En Atajos combina Tomar captura de pantalla, Describir captura con RayoAI y Leer texto. La captura se envía a Gemini y se guarda en Historial. Puedes asignar el atajo a Tocar atrás.";

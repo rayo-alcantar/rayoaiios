@@ -32,7 +32,7 @@ struct BatchView: View {
     @AppStorage("detail") private var detail = DescriptionDetail.extensive
     @AppStorage("consent") private var consent = false
     @AppStorage("autoShare") private var autoShare = false
-    @State private var completed: [Int: Summary] = [:]
+    @State private var completed: [Int: ConversationSummary] = [:]
     @State private var failed = Set<Int>()
     @State private var selected = 0
     @State private var running = false
@@ -109,7 +109,7 @@ struct BatchView: View {
                 chat.append(turn)
                 chat.title = String(turn.answer.prefix(70))
                 try await archive.save(chat)
-                completed[index] = Summary(chat)
+                completed[index] = ConversationSummary(chat)
                 selected = index
                 try FileManager.default.removeItem(at: url)
             } catch {

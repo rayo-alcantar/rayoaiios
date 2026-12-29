@@ -67,3 +67,7 @@ Bienvenida en Ajustes, guía de configuración, privacidad, versión, novedades,
 ## Objetos personales
 
 Creación y eliminación de perfiles personalizados, selección independiente de objetos por perfil y generación opcional de rasgos a partir de hasta cuatro fotos. Solo se guardan nombre y descripción, sin duplicar las fotos. Quince pruebas correctas, incluida exclusión de objetos no seleccionados en la solicitud.
+
+## Captura rápida
+
+Acción App Intents para recibir una imagen de Atajos con desbloqueo del dispositivo y autorización explícita en Ajustes. Devuelve texto y guarda una conversación. En iOS se puede combinar con Tomar captura de pantalla y Leer texto, y asignar el atajo a Tocar atrás. No intercepta teclas globales ni inspecciona la interfaz de otra app. Prueba del flujo pendiente en iPhone.

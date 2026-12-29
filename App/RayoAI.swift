@@ -14,6 +14,7 @@ struct RayoAI: App {
 struct Workspace: View {
     @Environment(\.scenePhase) private var phase
     @AppStorage("autoShare") private var autoShare = false
+    @AppStorage("quickCapture") private var quickCapture = false
     @State private var incoming: URL?
     @State private var batch: PhotoBatch?
     @AppStorage("theme") private var theme = "system"
@@ -27,7 +28,7 @@ struct Workspace: View {
     @AppStorage("sound") private var sound = true
     @AppStorage("consent") private var consent = false
     @State private var chat = Conversation()
-    @State private var history: [Summary] = []
+    @State private var history: [ConversationSummary] = []
     @State private var archive = Archive(root: URL.applicationSupportDirectory.appending(path: "Conversations"))
     @State private var draft = ""
     @State private var media: [Media] = []
@@ -42,12 +43,12 @@ struct Workspace: View {
     @State private var filter = ""
     @State private var speaker = AVSpeechSynthesizer()
     @State private var player: AVAudioPlayer?
-    @State private var rename: Summary?
+    @State private var rename: ConversationSummary?
     @State private var newTitle = ""
     @State private var favorites = false
     @AppStorage("showHidden") private var showHidden = false
     @State private var selection: Set<UUID> = []
-    @State private var deletion: [Summary] = []
+    @State private var deletion: [ConversationSummary] = []
     @State private var selecting = false
     @State private var sending: Task<Void, Never>?
 
@@ -78,7 +79,14 @@ struct Workspace: View {
                 checkInbox()
             } catch { message = String(localized: "No se pudieron leer los datos protegidos.") }
         }
-        .onChange(of: phase) { _, value in if value == .active { checkInbox() } }
+        .onChange(of: phase) { _, value in
+            if value == .active && !busy {
+                checkInbox()
+                Task {
+                    if let entries = try? await archive.list() { history = entries }
+                }
+            }
+        }
         .alert("RayoAI", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
             Button("Aceptar") {}
         } message: { Text(message ?? "") }
@@ -263,7 +271,7 @@ struct Workspace: View {
         }
     }
 
-    private func historyRow(_ item: Summary) -> some View {
+    private func historyRow(_ item: ConversationSummary) -> some View {
         Button {
             if selecting {
                 if !selection.insert(item.id).inserted { selection.remove(item.id) }
@@ -303,7 +311,7 @@ struct Workspace: View {
         }
     }
 
-    private func remove(_ items: [Summary]) {
+    private func remove(_ items: [ConversationSummary]) {
         busy = true
         Task {
             defer { busy = false; selecting = false; selection.removeAll() }
@@ -340,6 +348,10 @@ struct Workspace: View {
                         ForEach(Gemini.models, id: \.self) { Text($0) }
                     }
                 }
+                Section("Captura rápida") {
+                    Toggle("Permitir capturas desde Atajos", isOn: $quickCapture)
+                    Text("En Atajos combina Tomar captura de pantalla, Describir captura con RayoAI y Leer texto. La captura se envía a Gemini y se guarda en Historial. Puedes asignar el atajo a Tocar atrás.")
+                }
                 Section("Apariencia") {
                     Picker("Tema", selection: $theme) {
                         Text("Sistema").tag("system")
@@ -368,7 +380,7 @@ struct Workspace: View {
         }
     }
 
-    private func update(_ item: Summary) {
+    private func update(_ item: ConversationSummary) {
         busy = true
         Task {
             defer { busy = false }
@@ -498,7 +510,7 @@ struct Workspace: View {
             do {
                 try await archive.save(chat)
                 history.removeAll { $0.id == chat.id }
-                history.insert(Summary(chat), at: 0)
+                history.insert(ConversationSummary(chat), at: 0)
             } catch { message = String(localized: "No se pudo actualizar el historial.") }
         } catch Gemini.Failure.tooLarge {
             message = String(localized: "La conversación supera el límite. Inicia otra con archivos más pequeños.")
