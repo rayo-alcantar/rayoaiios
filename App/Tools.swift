@@ -61,7 +61,10 @@ struct Tools: View {
                 }
                 Section(header: SectionTitle("Audio")) {
                     if recording == nil {
-                        Button("Grabar audio") { Task { await startRecording() } }.frame(minHeight: 44)
+                        Button { Task { await startRecording() } } label: {
+                            Label("Grabar audio", systemImage: "mic.fill")
+                                .foregroundStyle(Color(uiColor: .label)).frame(minHeight: 44)
+                        }
                     } else {
                         Button("Detener y adjuntar") { endRecording(send: true) }.frame(minHeight: 44)
                         Button("Descartar", role: .destructive) { endRecording(send: false) }.frame(minHeight: 44)
@@ -99,6 +102,7 @@ struct Tools: View {
                 }
             }
             .disabled(processing)
+            .readableTabContent()
             .navigationTitle("Herramientas")
             .sheet(isPresented: $scanning) {
                 NavigationStack {

@@ -186,7 +186,7 @@ struct Workspace: View {
                     }
                 }
             }
-            .navigationTitle("RayoAI")
+            .readableTabContent().navigationTitle("RayoAI")
             .toolbar {
                 Button("Nueva conversación", systemImage: "square.and.pencil") { open(Conversation()) }
                     .disabled(busy)
@@ -292,7 +292,7 @@ struct Workspace: View {
             }
             .disabled(busy)
             .searchable(text: $filter)
-            .navigationTitle("Historial")
+            .readableTabContent().navigationTitle("Historial")
             .alert("Renombrar", isPresented: Binding(get: { rename != nil }, set: { if !$0 { rename = nil } })) {
                 TextField("Título", text: $newTitle)
                 Button("Guardar") {
@@ -374,8 +374,11 @@ struct Workspace: View {
                 Section(header: SectionTitle("Google Gemini")) {
                     Text("Al enviar, Google recibe tu mensaje, los adjuntos y los turnos anteriores de esta conversación. El historial se guarda en este dispositivo.")
                     Link("Privacidad de Google", destination: URL(string: "https://policies.google.com/privacy")!)
-                    Toggle("Permitir el envío a Gemini", isOn: $consent)
-                    Link("Obtener clave en Google AI Studio", destination: URL(string: "https://aistudio.google.com/apikey")!)
+                    Toggle("Permitir el envío a Gemini", isOn: $consent).foregroundStyle(Color(uiColor: .label))
+                    Link(destination: URL(string: "https://aistudio.google.com/apikey")!) {
+                        Label("Obtener clave en Google AI Studio", systemImage: "arrow.up.right.square")
+                            .foregroundStyle(Color(uiColor: .label)).frame(minHeight: 44)
+                    }
                     SecureField("Clave de API", text: $key).textInputAutocapitalization(.never).autocorrectionDisabled()
                     Button("Guardar clave") {
                         do {
@@ -417,7 +420,7 @@ struct Workspace: View {
                     Toggle("Lectura automática", isOn: $speak)
                     Toggle("Sonido al enviar", isOn: $sound)
                 }
-            }.navigationTitle("Ajustes")
+            }.readableTabContent().navigationTitle("Ajustes")
         }
     }
 

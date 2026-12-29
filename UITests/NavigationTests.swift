@@ -16,7 +16,7 @@ final class NavigationTests: XCTestCase {
             XCTAssertTrue(button.isSelected, label)
             try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion, .contrast]) { issue in
                 let control = issue.element?.label ?? "unknown"
-                print("Audit error: \(label) / \(control) / \(issue.compactDescription)")
+                print("Audit error: \(label) \(control) \(issue.compactDescription) \(String(describing: issue.element?.frame))")
                 return false
             }
         }

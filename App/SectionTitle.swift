@@ -15,3 +15,12 @@ struct SectionTitle: View {
             .accessibilityAddTraits(.isHeader)
     }
 }
+
+extension View {
+    /// Keep scrolling controls inside the safe area, above the translucent tab bar.
+    func readableTabContent() -> some View {
+        self.clipped()
+            .padding(.bottom, 8)
+            .toolbarBackground(.visible, for: .tabBar)
+    }
+}
