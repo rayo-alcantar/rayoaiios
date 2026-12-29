@@ -5,14 +5,19 @@ permissions:
 jobs:
   validate:
     runs-on: macos-15
+    outputs:
+      diagnostics: ${{ steps.report.outputs.diagnostics }}
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
       - run: python3 scripts/validate.py
       - run: swift test
       - run: brew install xcodegen
       - run: xcodegen generate
-      - run: xcodebuild -project RayoAI.xcodeproj -scheme RayoAI -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
-      - run: xcodebuild -project RayoAI.xcodeproj -scheme RayoAI -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
+      - run: xcodebuild -project RayoAI.xcodeproj -scheme RayoAI -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build 2>&1 | tee -a build.log
+      - run: xcodebuild -project RayoAI.xcodeproj -scheme RayoAI -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build 2>&1 | tee -a build.log
       - name: Run both languages and audit accessibility
         shell: bash
         run: |
@@ -24,10 +29,24 @@ jobs:
                      if "iOS-" in runtime for d in group if d["name"].startswith("iPhone")))')
           xcodebuild test -project RayoAI.xcodeproj -scheme RayoAI \
             -destination "platform=iOS Simulator,id=$device" \
-            -parallel-testing-enabled NO -resultBundlePath RayoTests.xcresult
+            -parallel-testing-enabled NO -resultBundlePath RayoTests.xcresult 2>&1 | tee -a build.log
+      - id: report
+        if: failure()
+        run: python3 scripts/diagnose.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: RayoTests
           path: RayoTests.xcresult
           if-no-files-found: ignore
+
+  diagnostics:
+    if: failure() && needs.validate.outputs.diagnostics != ''
+    needs: validate
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        diagnostic: ${{ fromJSON(needs.validate.outputs.diagnostics) }}
+    name: ${{ matrix.diagnostic }}
+    steps:
+      - run: echo "See the validate job for full diagnostics"
