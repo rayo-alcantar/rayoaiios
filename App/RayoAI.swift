@@ -116,6 +116,16 @@ struct Workspace: View {
                 }
                 Section("Mensaje") {
                     attachments
+                    if media.contains(where: { $0.mimeType.hasPrefix("audio/") }) {
+                        Button("Transcribir audio") {
+                            draft = String(localized: "Transcribe literalmente el audio en su idioma original, sin resumir ni corregir. Conserva repeticiones y muletillas. Indica [inaudible] donde no se entienda. Devuelve solo la transcripción.")
+                        }.disabled(busy).frame(minHeight: 44)
+                    }
+                    if media.contains(where: { $0.mimeType.hasPrefix("image/") || $0.mimeType == "application/pdf" }) {
+                        Button("Extraer texto") {
+                            draft = String(localized: "Transcribe solo el texto visible en orden de lectura. Conserva títulos, párrafos, listas y tablas. Marca lo ilegible sin inventar información.")
+                        }.disabled(busy).frame(minHeight: 44)
+                    }
                     TextField("Pregunta o instrucciones", text: $draft, axis: .vertical)
                         .disabled(busy)
                         .frame(minHeight: 44)
@@ -310,6 +320,8 @@ struct Workspace: View {
     private var settings: some View {
         NavigationStack {
             Form {
+                if key.isEmpty { Welcome() }
+                NavigationLink("Acerca de") { About() }
                 Section("Google Gemini") {
                     Text("Al enviar, Google recibe tu mensaje, los adjuntos y los turnos anteriores de esta conversación. El historial se guarda en este dispositivo.")
                     Link("Privacidad de Google", destination: URL(string: "https://policies.google.com/privacy")!)
@@ -457,7 +469,13 @@ struct Workspace: View {
         busy = true
         defer { busy = false; sending = nil }
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
-        let question = text.isEmpty ? String(localized: "Describe el contenido adjunto.") : text
+        let video = media.contains { $0.mimeType.hasPrefix("video/") } || VideoLink.youtube(text) != nil
+        let question: String
+        if video && (text.isEmpty || VideoLink.youtube(text) == text) {
+            question = String(localized: "Describe el video en orden cronológico, incluyendo sonidos, acciones y texto visible.") + " " + text
+        } else {
+            question = text.isEmpty ? String(localized: "Describe el contenido adjunto.") : text
+        }
         do {
             let savedKey = try Credential.read()
             guard consent, !savedKey.isEmpty, savedKey == key else {
@@ -469,7 +487,7 @@ struct Workspace: View {
                 player = try? AVAudioPlayer(contentsOf: url)
                 player?.play()
             }
-            let turn = try await Gemini.send(key: savedKey, model: model, detail: media.contains { $0.mimeType.hasPrefix("video/") } ? videoDetail : detail,
+            let turn = try await Gemini.send(key: savedKey, model: model, detail: video ? videoDetail : detail,
                                              language: Locale.preferredLanguages.first ?? "es",
                                              history: chat.turns, question: question, media: media)
             try Task.checkCancellation()

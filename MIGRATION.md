@@ -59,3 +59,7 @@ Tres o más fotos compartidas abren una cola secuencial con reducción a 2048 px
 ## Modelos y exportación
 
 Migración de preferencias antiguas, nivel de razonamiento por modelo y reintentos ordenados ante modelo ausente, cuota o indisponibilidad. Sin reintentos por autenticación. Exportación local mediante Core Text de los resultados a PDF paginado. Catorce pruebas Swift correctas. Pendientes validar modelos y tarifas reales, semántica de tablas y estructura accesible de los PDF exportados.
+
+## Ayuda y tareas
+
+Bienvenida en Ajustes, guía de configuración, privacidad, versión, novedades, créditos y contacto originales. Acciones para transcripción literal de audio, extracción de texto e instrucciones cronológicas para video. Sin validación de las respuestas reales. Los canales de actualización y las opciones de apoyo económico requieren adaptación a la distribución de Apple.
