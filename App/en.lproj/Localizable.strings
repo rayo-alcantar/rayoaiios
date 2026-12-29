@@ -107,3 +107,16 @@
 "Detalle de video" = "Video detail";
 "Hablar" = "Speak";
 "Terminar de hablar" = "Finish speaking";
+"Favoritos" = "Favorites";
+"Mostrar conversaciones ocultas" = "Show hidden conversations";
+"Seleccionar" = "Select";
+"Eliminar todo el historial" = "Delete all history";
+"Eliminar conversaciones" = "Delete conversations";
+"Se eliminarán %lld conversaciones. Esta acción no se puede deshacer." = "%lld conversations will be deleted. This cannot be undone.";
+"Seleccionado" = "Selected";
+"Favorito" = "Favorite";
+"Oculto" = "Hidden";
+"Quitar de favoritos" = "Remove from favorites";
+"Marcar como favorito" = "Add to favorites";
+"Mostrar" = "Show";
+"Ocultar" = "Hide";

@@ -32,6 +32,8 @@ public struct Conversation: Codable, Identifiable, Sendable {
     public var title: String
     public var turns: [Turn]
     public var updated: Date
+    public var favorite = false
+    public var hidden = false
 
     public init() {
         id = UUID()

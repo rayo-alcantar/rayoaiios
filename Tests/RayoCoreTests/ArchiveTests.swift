@@ -23,3 +23,15 @@ import Foundation
     #expect(try await archive.list().isEmpty)
     #expect(!FileManager.default.fileExists(atPath: file.path))
 }
+
+@Test func visibilityAndSearch() {
+    var chat = Conversation()
+    chat.append(Turn(question: "Imagen", answer: "Una mesa azul", media: []))
+    var item = Summary(chat)
+    #expect(item.matches(" MESA ", favorites: false, showHidden: false))
+    #expect(!item.matches("", favorites: true, showHidden: false))
+    item.favorite = true
+    item.hidden = true
+    #expect(!item.matches("", favorites: true, showHidden: false))
+    #expect(item.matches("azul", favorites: true, showHidden: true))
+}

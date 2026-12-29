@@ -39,7 +39,11 @@ struct Workspace: View {
     @State private var player: AVAudioPlayer?
     @State private var rename: Summary?
     @State private var newTitle = ""
-    @State private var deletion: Summary?
+    @State private var favorites = false
+    @AppStorage("showHidden") private var showHidden = false
+    @State private var selection: Set<UUID> = []
+    @State private var deletion: [Summary] = []
+    @State private var selecting = false
     @State private var sending: Task<Void, Never>?
 
     var body: some View {
@@ -177,23 +181,26 @@ struct Workspace: View {
 
     private var library: some View {
         NavigationStack {
-            List(history.filter { filter.isEmpty || $0.title.localizedCaseInsensitiveContains(filter) }) { item in
-                Button {
-                    busy = true
-                    Task {
-                        defer { busy = false }
-                        do { open(try await archive.load(item.id)) }
-                        catch { message = String(localized: "No se pudieron leer los datos protegidos.") }
-                    }
-                } label: {
-                    VStack(alignment: .leading) {
-                        Text(item.title)
-                        Text(item.updated, style: .date).font(.caption)
-                    }.frame(minHeight: 44)
+            List {
+                Toggle("Favoritos", isOn: $favorites)
+                Toggle("Mostrar conversaciones ocultas", isOn: $showHidden)
+                ForEach(history.filter { $0.matches(filter, favorites: favorites, showHidden: showHidden) }) { item in
+                    historyRow(item)
                 }
-                .swipeActions {
-                    Button("Eliminar", role: .destructive) { deletion = item }
-                    Button("Renombrar") { newTitle = item.title; rename = item }
+            }
+            .toolbar {
+                Button(selecting ? "Cancelar" : "Seleccionar") {
+                    selection.removeAll()
+                    selecting.toggle()
+                }
+                if selecting {
+                    Button("Eliminar", role: .destructive) {
+                        deletion = history.filter { selection.contains($0.id) }
+                    }.disabled(selection.isEmpty)
+                } else {
+                    Button("Eliminar todo el historial", systemImage: "trash", role: .destructive) {
+                        deletion = history
+                    }.disabled(history.isEmpty)
                 }
             }
             .disabled(busy)
@@ -204,13 +211,71 @@ struct Workspace: View {
                 Button("Guardar") {
                     guard var item = rename, !newTitle.isEmpty else { return }
                     item.title = newTitle
-                    update(item, removing: false)
+                    update(item)
                 }
                 Button("Cancelar", role: .cancel) {}
             }
-            .confirmationDialog("Eliminar conversación", isPresented: Binding(get: { deletion != nil }, set: { if !$0 { deletion = nil } }), presenting: deletion) { item in
-                Button("Eliminar", role: .destructive) { update(item, removing: true) }
+            .confirmationDialog("Eliminar conversaciones", isPresented: Binding(
+                get: { !deletion.isEmpty }, set: { if !$0 { deletion = [] } }),
+                titleVisibility: .visible, presenting: deletion) { items in
+                Button("Eliminar", role: .destructive) { remove(items) }
+            } message: { items in
+                Text("Se eliminarán \(items.count) conversaciones. Esta acción no se puede deshacer.")
             }
+        }
+    }
+
+    private func historyRow(_ item: Summary) -> some View {
+        Button {
+            if selecting {
+                if !selection.insert(item.id).inserted { selection.remove(item.id) }
+                return
+            }
+            busy = true
+            Task {
+                defer { busy = false }
+                do { open(try await archive.load(item.id)) }
+                catch { message = String(localized: "No se pudieron leer los datos protegidos.") }
+            }
+        } label: {
+            VStack(alignment: .leading) {
+                if selection.contains(item.id) { Label("Seleccionado", systemImage: "checkmark") }
+                if item.favorite { Label("Favorito", systemImage: "star.fill") }
+                if item.hidden { Label("Oculto", systemImage: "eye.slash") }
+                Text(item.title).font(.headline)
+                Text(item.description).lineLimit(2)
+                Text(item.updated, style: .date).font(.caption)
+            }.frame(minHeight: 44)
+        }
+        .swipeActions(edge: .leading, allowsFullSwipe: false) {
+            Button(item.favorite ? "Quitar de favoritos" : "Marcar como favorito") {
+                var changed = item
+                changed.favorite.toggle()
+                update(changed)
+            }
+            Button(item.hidden ? "Mostrar" : "Ocultar") {
+                var changed = item
+                changed.hidden.toggle()
+                update(changed)
+            }
+        }
+        .swipeActions(allowsFullSwipe: false) {
+            Button("Eliminar", role: .destructive) { deletion = [item] }
+            Button("Renombrar") { newTitle = item.title; rename = item }
+        }
+    }
+
+    private func remove(_ items: [Summary]) {
+        busy = true
+        Task {
+            defer { busy = false; selecting = false; selection.removeAll() }
+            do {
+                for item in items {
+                    try await archive.delete(item)
+                    history.removeAll { $0.id == item.id }
+                    if chat.id == item.id { chat = Conversation(); draft = ""; media = [] }
+                }
+            } catch { message = String(localized: "No se pudo actualizar el historial.") }
         }
     }
 
@@ -262,16 +327,16 @@ struct Workspace: View {
         }
     }
 
-    private func update(_ item: Summary, removing: Bool) {
+    private func update(_ item: Summary) {
         busy = true
         Task {
             defer { busy = false }
             do {
-                if removing { try await archive.delete(item) }
-                else { try await archive.rename(item) }
+                try await archive.rename(item)
                 if chat.id == item.id {
-                    if removing { chat = Conversation(); draft = ""; media = [] }
-                    else { chat.title = item.title }
+                    chat.title = item.title
+                    chat.favorite = item.favorite
+                    chat.hidden = item.hidden
                 }
                 history = try await archive.list()
             } catch { message = String(localized: "No se pudo actualizar el historial.") }

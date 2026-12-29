@@ -35,3 +35,7 @@ Gemini Files con inicio de subida reanudable, envío, espera de procesamiento y 
 ## Persistencia
 
 Los adjuntos se guardan por separado bajo protección de archivos y solo se abren al seleccionar la conversación. La prueba de ciclo completo verifica que un adjunto de 1 MB deja un índice de menos de 1 KB, se restaura y se elimina con su conversación. Once pruebas correctas.
+
+## Historial
+
+Búsqueda por título y primera descripción, filtros de favoritos y ocultos, selección múltiple y borrado confirmado. Doce pruebas Swift correctas con cobertura de búsqueda y visibilidad. Ocultar es un filtro de presentación, sin autenticación adicional.

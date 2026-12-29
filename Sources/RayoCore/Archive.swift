@@ -4,10 +4,22 @@ public struct Summary: Identifiable, Codable, Sendable {
     public let id: UUID
     public var title: String
     public let updated: Date
+    public var favorite: Bool
+    public var hidden: Bool
+    public let description: String
+    public func matches(_ query: String, favorites: Bool, showHidden: Bool) -> Bool {
+        guard (!favorites || favorite), (showHidden || !hidden) else { return false }
+        let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        return text.isEmpty || title.localizedCaseInsensitiveContains(text) ||
+            description.localizedCaseInsensitiveContains(text)
+    }
     public init(_ chat: Conversation) {
         id = chat.id
         title = chat.title
         updated = chat.updated
+        favorite = chat.favorite
+        hidden = chat.hidden
+        description = chat.turns.first?.answer ?? ""
     }
 }
 
@@ -59,6 +71,8 @@ public actor Archive {
         chat.id = id
         chat.title = stored.summary.title
         chat.updated = stored.summary.updated
+        chat.hidden = stored.summary.hidden
+        chat.favorite = stored.summary.favorite
         chat.turns = try stored.turns.map { turn in
             var restored = turn
             restored.media = try turn.media.enumerated().map { index, file in

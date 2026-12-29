@@ -107,3 +107,16 @@
 "Detalle de video" = "Detalle de video";
 "Hablar" = "Hablar";
 "Terminar de hablar" = "Terminar de hablar";
+"Favoritos" = "Favoritos";
+"Mostrar conversaciones ocultas" = "Mostrar conversaciones ocultas";
+"Seleccionar" = "Seleccionar";
+"Eliminar todo el historial" = "Eliminar todo el historial";
+"Eliminar conversaciones" = "Eliminar conversaciones";
+"Se eliminarán %lld conversaciones. Esta acción no se puede deshacer." = "Se eliminarán %lld conversaciones. Esta acción no se puede deshacer.";
+"Seleccionado" = "Seleccionado";
+"Favorito" = "Favorito";
+"Oculto" = "Oculto";
+"Quitar de favoritos" = "Quitar de favoritos";
+"Marcar como favorito" = "Marcar como favorito";
+"Mostrar" = "Mostrar";
+"Ocultar" = "Ocultar";
