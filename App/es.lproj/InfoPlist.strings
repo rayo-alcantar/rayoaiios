@@ -1,3 +1,4 @@
 "NSCameraUsageDescription" = "RayoAI usa la cámara para describir tu entorno.";
 "NSMicrophoneUsageDescription" = "RayoAI usa el micrófono para Gemini Live y los adjuntos de audio.";
 "NSPhotoLibraryAddUsageDescription" = "Guarda en Fotos las imágenes que elijas.";
+"NSSpeechRecognitionUsageDescription" = "RayoAI usa el reconocimiento local para transcribir mensajes cuando Gemini falla.";

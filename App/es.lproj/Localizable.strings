@@ -232,3 +232,11 @@
 "Páginas procesadas: %lld de %lld" = "Páginas procesadas: %lld de %lld";
 "Continuar análisis" = "Continuar análisis";
 "Resultado parcial" = "Resultado parcial";
+"Dictar mensaje" = "Dictar mensaje";
+"Transcribir y enviar" = "Transcribir y enviar";
+"Transcribir y revisar" = "Transcribir y revisar";
+"Grabando. Máximo 60 segundos." = "Grabando. Máximo 60 segundos.";
+"Revisa el permiso de micrófono." = "Revisa el permiso de micrófono.";
+"Transcribiendo…" = "Transcribiendo…";
+"No se pudo transcribir. Inténtalo de nuevo." = "No se pudo transcribir. Inténtalo de nuevo.";
+"Al transcribir se envía el audio a Gemini. Si falla, RayoAI intenta reconocerlo en el dispositivo." = "Al transcribir se envía el audio a Gemini. Si falla, RayoAI intenta reconocerlo en el dispositivo.";

@@ -4,8 +4,8 @@ Referencia Android `3112516`. Se usó el código Kotlin, los recursos y las prue
 
 ## Estado verificable
 
-- Swift 6.2.3 en Linux. Pasaron las 29 pruebas del paquete RayoCore tanto en Debug como en Release. Estas pruebas no contactan servicios externos.
-- Análisis de sintaxis de App, Shared, Share y UITests. Validación de plists, icono, grupo de aplicaciones, 231 textos y tres permisos por idioma. El icono procede de la versión xxxhdpi de Android ampliada a 1024 píxeles. Conviene sustituirlo por el original de alta resolución.
+- Swift 6.2.3 en Linux. Pasaron las 32 pruebas del paquete RayoCore tanto en Debug como en Release. Estas pruebas no contactan servicios externos.
+- Análisis de sintaxis de App, Shared, Share y UITests. Validación de plists, icono, grupo de aplicaciones, 242 textos y cuatro permisos por idioma. El icono procede de la versión xxxhdpi de Android ampliada a 1024 píxeles. Conviene sustituirlo por el original de alta resolución.
 - GitHub Actions configurado para generar el proyecto con XcodeGen, compilar el simulador y Release de dispositivo y ejecutar dos pruebas de interfaz con auditoría de accesibilidad. No hay resultados de macOS todavía.
 - En la máquina actual faltan Xcode y el volumen de previsualización de SwiftUI de Codex. Quedan por verificar tipos y enlaces del SDK de Apple, permisos, VoiceOver, cámara, micrófono, proveedor de IA y servicios de video reales. Véase [DISTRIBUTION.md](DISTRIBUTION.md).
 
@@ -15,7 +15,7 @@ La columna central describe código implementado. La validación funcional de la
 
 | Área de Android | Implementación iOS | Pendiente o diferencia |
 | --- | --- | --- |
-| Home y chat | SwiftUI, mensajes previos, fotos, audio, video, texto y PDF, respuestas con contexto, cancelación, lectura, copia local con caducidad, compartir y guardar fotos | Validar conversación larga, dictado y foco por VoiceOver |
+| Home y chat | SwiftUI, mensajes previos, dictado con revisión o envío y respaldo local de Speech cuando esté disponible, fotos, audio, video, texto y PDF, respuestas con contexto, cancelación, lectura, copia local con caducidad, compartir y guardar fotos | Validar conversación larga, dictado de hasta 60 segundos en dispositivo y foco por VoiceOver |
 | Cámara | Captura del sistema, cámara guiada con Vision, guía hablada de posición y cantidad de rostros, captura automática tras tres muestras centradas, cámara frontal y trasera, linterna manual o automática, temporizador accesible y retrato por segmentación con desenfoque, siete colores o foto personalizada | Profundidad por hardware, validar exposición automática, orientación y calidad en iPhone |
 | Gemini | Catálogo de Android, migración de preferencias, niveles de detalle separados, razonamiento y reintentos ordenados ante cuota, servidor o modelo ausente. Clave en Keychain local y consentimiento | Comprobar disponibilidad, costes y respuesta efectiva de los modelos con una cuenta de prueba |
 | Archivos | Envío inline y protocolo Gemini Files con espera de procesamiento, borrado remoto solicitado al finalizar y rechazo de redirecciones | Video local hasta 550 MiB. Otros adjuntos, extensión y enlaces hasta 100 MB. Se reanudan cortes transitorios mediante consulta de posición durante la misma sesión. Pendiente validar contra Gemini y evitar reenvíos entre turnos. El borrado remoto puede fallar sin red |

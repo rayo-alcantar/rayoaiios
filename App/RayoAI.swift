@@ -35,6 +35,7 @@ struct Workspace: View {
     @State private var pictures: [PhotosPickerItem] = []
     @State private var camera = false
     @State private var guided = false
+    @State private var dictating = false
     @State private var files = false
     @State private var busy = false
     @State private var message: String?
@@ -144,6 +145,17 @@ struct Workspace: View {
                             draft = String(localized: "Transcribe solo el texto visible en orden de lectura. Conserva títulos, párrafos, listas y tablas. Marca lo ilegible sin inventar información.")
                         }.disabled(busy).frame(minHeight: 44)
                     }
+                    Button {
+                        guard consent, !key.isEmpty else {
+                            tab = 2
+                            message = String(localized: "Guarda la clave y autoriza el envío a Gemini.")
+                            return
+                        }
+                        speaker.stopSpeaking(at: .immediate)
+                        dictating = true
+                    } label: {
+                        Label("Dictar mensaje", systemImage: "mic").frame(minHeight: 44)
+                    }.disabled(busy)
                     TextField("Pregunta o instrucciones", text: $draft, axis: .vertical)
                         .disabled(busy)
                         .frame(minHeight: 44)
@@ -166,6 +178,15 @@ struct Workspace: View {
             .toolbar {
                 Button("Nueva conversación", systemImage: "square.and.pencil") { open(Conversation()) }
                     .disabled(busy)
+            }
+            .sheet(isPresented: $dictating) {
+                DictationView(draft: draft) { text, submit in
+                    draft = text
+                    if submit {
+                        busy = true
+                        sending = Task { await send() }
+                    }
+                }
             }
             .fullScreenCover(isPresented: $guided) { GuidedCamera { addImage($0) } }
             .fullScreenCover(isPresented: $camera) {
@@ -413,7 +434,7 @@ struct Workspace: View {
     }
 
     private func checkInbox() {
-        guard batch == nil else { return }
+        guard batch == nil, !dictating else { return }
         incoming = try? Inbox.next()
         if let incoming, !busy, draft.isEmpty, media.isEmpty, consent, !key.isEmpty {
             tab = 0
