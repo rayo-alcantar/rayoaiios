@@ -1,3 +1,5 @@
+import Foundation
+
 public enum Target: String, Codable, CaseIterable, Sendable {
     case people
     case vehicles
@@ -21,7 +23,20 @@ public enum Target: String, Codable, CaseIterable, Sendable {
     }
 }
 
+public struct PersonalObject: Codable, Identifiable, Sendable {
+    public let id: UUID
+    public let name: String
+    public let features: String
+    public init(name: String, features: String) {
+        self.id = UUID()
+        self.name = name
+        self.features = features
+    }
+}
+
 public struct AlertProfile: Codable, Sendable {
+    public var name: String?
+    public var objects: Set<UUID> = []
     public var targets: Set<Target>
     public var custom: String
     public init(_ targets: Set<Target>, custom: String = "") {
@@ -34,8 +49,9 @@ public struct AlertProfile: Codable, Sendable {
         AlertProfile([.seats, .doors, .people, .vehicles])
     ]
 
-    public func prompt(spanish: Bool) -> String {
-        let priorities = Target.allCases.filter(targets.contains).map { $0.name(spanish: spanish) } + [custom]
+    public func prompt(spanish: Bool, known: [PersonalObject] = []) -> String {
+        let selected = known.filter { objects.contains($0.id) }.map { $0.name + " (" + $0.features + ")" }
+        let priorities = Target.allCases.filter(targets.contains).map { $0.name(spanish: spanish) } + [custom] + selected
         return """
         Detect only these targets in the current frame:
         \(priorities.joined(separator: "\n"))

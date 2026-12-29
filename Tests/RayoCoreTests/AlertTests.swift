@@ -13,3 +13,14 @@ import Foundation
     let negative = try JSONDecoder().decode(Detection.self, from: Data(#"{"detected":false,"announcement":null}"#.utf8))
     #expect(!negative.detected && negative.announcement == nil)
 }
+
+@Test func personalTargetPrivacy() throws {
+    let wallet = PersonalObject(name: "wallet", features: "bright blue")
+    let keys = PersonalObject(name: "keys", features: "green ring")
+    var profile = AlertProfile([])
+    profile.objects.insert(keys.id)
+    let restored = try JSONDecoder().decode(AlertProfile.self, from: JSONEncoder().encode(profile))
+    let prompt = restored.prompt(spanish: false, known: [wallet, keys])
+    #expect(prompt.contains("green ring"))
+    #expect(!prompt.contains("bright blue"))
+}

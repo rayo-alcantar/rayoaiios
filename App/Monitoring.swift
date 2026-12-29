@@ -8,6 +8,13 @@ struct Monitoring: View {
     @AppStorage("model") private var model = Gemini.models[0]
     @State private var profiles = AlertProfile.defaults
     @State private var selection = 0
+    @State private var customName = ""
+    @State private var objects: [PersonalObject] = []
+    @State private var loaded = false
+    private struct Preferences: Codable {
+        let profiles: [AlertProfile]
+        let objects: [PersonalObject]
+    }
     @State private var frames: FrameSource?
     @State private var pending: Task<Void, Never>?
     @State private var generation = UUID()
@@ -27,7 +34,7 @@ struct Monitoring: View {
                     Button("Detener vigilancia", role: .destructive) { stop() }.frame(minHeight: 44)
                 } else {
                     Button("Iniciar vigilancia") { Task { await start() } }
-                        .disabled(!consent || starting || (profiles[selection].targets.isEmpty && profiles[selection].custom.isEmpty))
+                        .disabled(!consent || starting || (profiles[selection].targets.isEmpty && profiles[selection].custom.isEmpty && profiles[selection].objects.isEmpty))
                         .frame(minHeight: 44)
                 }
                 if !consent { Text("Autoriza el envío en Ajustes.") }
@@ -39,6 +46,9 @@ struct Monitoring: View {
                     Text("Calle y tránsito").tag(0)
                     Text("Hogar e interiores").tag(1)
                     Text("Transporte").tag(2)
+                    ForEach(3..<profiles.count, id: \.self) { index in
+                        Text(profiles[index].name ?? "").tag(index)
+                    }
                 }
                 ForEach(Target.allCases, id: \.self) { target in
                     Toggle(target.name(spanish: spanish), isOn: Binding(
@@ -49,25 +59,62 @@ struct Monitoring: View {
                         }))
                 }
                 TextField("Objetos personales y rasgos distintivos", text: $profiles[selection].custom, axis: .vertical)
-                Button("Restaurar perfil") { profiles[selection] = AlertProfile.defaults[selection] }
+                ForEach(objects) { object in
+                    Toggle(object.name, isOn: Binding(
+                        get: { profiles[selection].objects.contains(object.id) },
+                        set: { enabled in
+                            if enabled { profiles[selection].objects.insert(object.id) }
+                            else { profiles[selection].objects.remove(object.id) }
+                        }))
+                }
+                if selection < 3 {
+                    Button("Restaurar perfil") { profiles[selection] = AlertProfile.defaults[selection] }
+                } else {
+                    Button("Eliminar perfil", role: .destructive) {
+                        let old = selection
+                        selection = 0
+                        profiles.remove(at: old)
+                    }
+                }
+                TextField("Nuevo perfil", text: $customName)
+                Button("Crear perfil") {
+                    var profile = AlertProfile([])
+                    profile.name = customName
+                    profiles.append(profile)
+                    selection = profiles.count - 1
+                    customName = ""
+                }.disabled(customName.isEmpty)
+                NavigationLink("Objetos personales") {
+                    PersonalObjects(objects: $objects) { id in
+                        objects.removeAll { $0.id == id }
+                        for index in profiles.indices { profiles[index].objects.remove(id) }
+                    }
+                }
             }.disabled(frames != nil || starting)
         }
         .navigationTitle("Modo proactivo")
         .task {
-            if let bytes = try? Data(contentsOf: file),
-               let saved = try? JSONDecoder().decode([AlertProfile].self, from: bytes), saved.count == 3 {
-                profiles = saved
+            guard !loaded else { return }
+            if FileManager.default.fileExists(atPath: file.path) {
+                guard let bytes = try? Data(contentsOf: file),
+                      let saved = try? JSONDecoder().decode(Preferences.self, from: bytes),
+                      saved.profiles.count >= 3 else { failed = true; return }
+                profiles = saved.profiles
+                objects = saved.objects
             }
+            loaded = true
         }
+        .onChange(of: objects.map(\.id)) { _, _ in persist() }
         .onDisappear { stop(); persist() }
         .onChange(of: phase) { _, state in if state == .background { stop(); persist() } }
         .onChange(of: consent) { _, allowed in if !allowed { stop() } }
     }
 
     private func persist() {
+        guard loaded else { return }
         do {
             try FileManager.default.createDirectory(at: URL.applicationSupportDirectory, withIntermediateDirectories: true)
-            try JSONEncoder().encode(profiles).write(to: file, options: [.atomic, .completeFileProtection])
+            try JSONEncoder().encode(Preferences(profiles: profiles, objects: objects)).write(to: file, options: [.atomic, .completeFileProtection])
             var url = file
             var options = URLResourceValues()
             options.isExcludedFromBackup = true
@@ -92,7 +139,7 @@ struct Monitoring: View {
                     do {
                         let turn = try await Gemini.send(key: key, model: model, detail: .minimum,
                             language: spanish ? "es" : "en", history: [],
-                            question: profiles[selection].prompt(spanish: spanish),
+                            question: profiles[selection].prompt(spanish: spanish, known: objects),
                             media: [Media(bytes, mimeType: "image/jpeg")])
                         guard token == generation else { return }
                         let text = turn.answer.replacingOccurrences(of: "```json", with: "")

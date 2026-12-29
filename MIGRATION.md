@@ -63,3 +63,7 @@ Migración de preferencias antiguas, nivel de razonamiento por modelo y reintent
 ## Ayuda y tareas
 
 Bienvenida en Ajustes, guía de configuración, privacidad, versión, novedades, créditos y contacto originales. Acciones para transcripción literal de audio, extracción de texto e instrucciones cronológicas para video. Sin validación de las respuestas reales. Los canales de actualización y las opciones de apoyo económico requieren adaptación a la distribución de Apple.
+
+## Objetos personales
+
+Creación y eliminación de perfiles personalizados, selección independiente de objetos por perfil y generación opcional de rasgos a partir de hasta cuatro fotos. Solo se guardan nombre y descripción, sin duplicar las fotos. Quince pruebas correctas, incluida exclusión de objetos no seleccionados en la solicitud.

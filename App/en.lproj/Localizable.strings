@@ -181,3 +181,12 @@
 "Extraer texto" = "Extract text";
 "Transcribe solo el texto visible en orden de lectura. Conserva títulos, párrafos, listas y tablas. Marca lo ilegible sin inventar información." = "Transcribe only visible text in reading order. Preserve headings, paragraphs, lists and tables. Mark illegible content without inventing information.";
 "Describe el video en orden cronológico, incluyendo sonidos, acciones y texto visible." = "Describe the video in chronological order including sounds, actions and visible text.";
+"Añadir objeto" = "Add object";
+"Nombre" = "Name";
+"Fotos de referencia: %lld" = "Reference photos: %lld";
+"Generar perfil visual con Gemini" = "Generate visual profile with Gemini";
+"Rasgos distintivos" = "Distinctive features";
+"Objetos personales" = "Personal objects";
+"Eliminar perfil" = "Delete profile";
+"Nuevo perfil" = "New profile";
+"Crear perfil" = "Create profile";
