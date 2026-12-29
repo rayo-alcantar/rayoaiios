@@ -18,6 +18,30 @@ jobs:
       - run: xcodegen generate
       - run: xcodebuild -project RayoAI.xcodeproj -scheme RayoAI -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build 2>&1 | tee -a build.log
       - run: xcodebuild -project RayoAI.xcodeproj -scheme RayoAI -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build 2>&1 | tee -a build.log
+      - name: Empaquetar Release para firma personal sin extensión
+        if: github.event_name != 'pull_request'
+        run: |
+          set -euo pipefail
+          products=(~/Library/Developer/Xcode/DerivedData/RayoAI-*/Build/Products/Release-iphoneos/RayoAI.app)
+          test "${#products[@]}" -eq 1
+          staging=$(mktemp -d)
+          app="$staging/Payload/RayoAI.app"
+          mkdir "$staging/Payload"
+          rsync -a --exclude='/PlugIns/' --exclude='_CodeSignature/' --exclude='embedded.mobileprovision' "${products[0]}/" "$app/"
+          test "$(plutil -extract DTPlatformName raw "$app/Info.plist")" = iphoneos
+          lipo -verify_arch arm64 "$app/RayoAI"
+          test ! -d "$app/PlugIns"
+          if codesign -d "$app"; then exit 1; fi
+          ditto -c -k --norsrc --keepParent "$staging/Payload" RayoAI.ipa
+          unzip -tq RayoAI.ipa
+          shasum -a 256 RayoAI.ipa
+      - uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request'
+        with:
+          name: RayoAI-unsigned
+          path: RayoAI.ipa
+          compression-level: 0
+          if-no-files-found: error
       - name: Start iPhone simulator
         run: |
           device=$(xcrun simctl list devices available -j | python3 -c '
