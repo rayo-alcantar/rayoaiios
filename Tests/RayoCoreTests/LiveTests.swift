@@ -22,3 +22,16 @@ import Testing
     let payload = Data(#"{"serverContent":{"interrupted":true},"sessionResumptionUpdate":{"resumable":true,"newHandle":"abc"},"goAway":{}}"#.utf8)
     #expect(try LiveEvent.decode(payload) == [.interrupted, .resume("abc"), .reconnect])
 }
+
+@Test func boundedReconnect() {
+    var policy = LiveReconnect()
+    #expect(policy.delay(for: .networkConnectionLost, cancelled: true) == nil)
+    #expect(policy.delay(for: .userAuthenticationRequired, cancelled: false) == nil)
+    #expect(policy.delay(for: .serverCertificateUntrusted, cancelled: false) == nil)
+    #expect(policy.delay(for: .timedOut, cancelled: false) == .seconds(1))
+    #expect(policy.delay(for: .notConnectedToInternet, cancelled: false) == .seconds(2))
+    #expect(policy.delay(for: .networkConnectionLost, cancelled: false) == .seconds(4))
+    #expect(policy.delay(for: .networkConnectionLost, cancelled: false) == nil)
+    policy.receivedContent()
+    #expect(policy.delay(for: .timedOut, cancelled: false) == .seconds(1))
+}

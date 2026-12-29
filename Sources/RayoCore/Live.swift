@@ -87,3 +87,18 @@ public enum LiveEvent: Equatable, Sendable {
         return events
     }
 }
+
+public struct LiveReconnect: Sendable {
+    private var attempts = 0
+    public init() {}
+
+    public mutating func delay(for code: URLError.Code, cancelled: Bool) -> Duration? {
+        guard !cancelled, attempts < 3,
+              [.networkConnectionLost, .timedOut, .cannotConnectToHost, .notConnectedToInternet,
+               .cannotFindHost, .dnsLookupFailed].contains(code) else { return nil }
+        defer { attempts += 1 }
+        return .seconds(1 << attempts)
+    }
+
+    public mutating func receivedContent() { attempts = 0 }
+}

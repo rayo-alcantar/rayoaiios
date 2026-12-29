@@ -15,6 +15,8 @@ final class LiveSession: ObservableObject {
     private var task: Task<Void, Never>?
     private let session = URLSession(configuration: .ephemeral)
     private var manual = false
+    private var sendError: URLError?
+    private var mediaID = UUID()
 
     func start(_ config: LiveConfig, video: Bool) {
         guard !active else { return }
@@ -35,36 +37,49 @@ final class LiveSession: ObservableObject {
                 var request = URLRequest(url: URL(string: "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent")!)
                 request.setValue(key, forHTTPHeaderField: "x-goog-api-key")
                 var handle: String?
+                var reconnect = LiveReconnect()
                 while !Task.isCancelled {
-                    let connection = session.webSocketTask(with: request)
-                    socket = connection
-                    connection.resume()
-                    try await connection.send(.string(String(decoding: try config.setup(handle: handle), as: UTF8.self)))
-                    receiveLoop: while !Task.isCancelled {
-                        let data: Data
-                        switch try await connection.receive() {
-                        case .data(let bytes): data = bytes
-                        case .string(let text): data = Data(text.utf8)
-                        @unknown default: continue
-                        }
-                        try Task.checkCancellation()
-                        for event in try LiveEvent.decode(data) {
-                            switch event {
-                            case .ready:
-                                try beginMedia(config, video: video)
-                                if handle == nil {
-                                    send(#"{"clientContent":{"turns":[{"role":"user","parts":[{"text":"Greet me briefly as RayoAI Live."}]}],"turnComplete":true}}"#)
+                    do {
+                        sendError = nil
+                        let connection = session.webSocketTask(with: request)
+                        socket = connection
+                        connection.resume()
+                        try await connection.send(.string(String(decoding: try config.setup(handle: handle), as: UTF8.self)))
+                        receiveLoop: while !Task.isCancelled {
+                            let data: Data
+                            switch try await connection.receive() {
+                            case .data(let bytes): data = bytes
+                            case .string(let text): data = Data(text.utf8)
+                            @unknown default: continue
+                            }
+                            try Task.checkCancellation()
+                            for event in try LiveEvent.decode(data) {
+                                switch event {
+                                case .ready:
+                                    try beginMedia(config, video: video)
+                                    if handle == nil {
+                                        send(#"{"clientContent":{"turns":[{"role":"user","parts":[{"text":"Greet me briefly as RayoAI Live."}]}],"turnComplete":true}}"#)
+                                    }
+                                case .audio(let bytes): reconnect.receivedContent(); audio?.play(bytes)
+                                case .interrupted: audio?.interrupt()
+                                case .transcript(let text): reconnect.receivedContent(); transcript += text
+                                case .resume(let value): handle = value
+                                case .reconnect:
+                                    close()
+                                    break receiveLoop
+                                case .rejected: throw Gemini.Failure.empty
                                 }
-                            case .audio(let bytes): audio?.play(bytes)
-                            case .interrupted: audio?.interrupt()
-                            case .transcript(let text): transcript += text
-                            case .resume(let value): handle = value
-                            case .reconnect:
-                                close()
-                                break receiveLoop
-                            case .rejected: throw Gemini.Failure.empty
                             }
                         }
+                    } catch {
+                        try Task.checkCancellation()
+                        let code = sendError?.code ?? (error as? URLError)?.code
+                        close()
+                        guard let code, let delay = reconnect.delay(for: code, cancelled: Task.isCancelled) else {
+                            throw error
+                        }
+                        UIAccessibility.post(notification: .announcement, argument: String(localized: "Reconectando…"))
+                        try await Task.sleep(for: delay)
                     }
                 }
             } catch {
@@ -74,14 +89,16 @@ final class LiveSession: ObservableObject {
     }
 
     private func beginMedia(_ config: LiveConfig, video: Bool) throws {
+        guard !ready else { return }
+        let token = mediaID
         let sound = LiveAudio()
         audio = sound
         try sound.start { [weak self] bytes in
-            Task { @MainActor in self?.stream(bytes, video: false) }
+            Task { @MainActor in self?.stream(bytes, video: false, token: token) }
         }
         if video {
             let frames = FrameSource(interval: config.interval) { [weak self] bytes in
-                Task { @MainActor in self?.stream(bytes, video: true) }
+                Task { @MainActor in self?.stream(bytes, video: true, token: token) }
             }
             camera = frames
             try frames.start()
@@ -90,8 +107,8 @@ final class LiveSession: ObservableObject {
         UIAccessibility.post(notification: .announcement, argument: String(localized: "Live conectado"))
     }
 
-    private func stream(_ bytes: Data, video: Bool) {
-        guard ready, video || !manual || talking,
+    private func stream(_ bytes: Data, video: Bool, token: UUID) {
+        guard token == mediaID, ready, video || !manual || talking,
               let data = try? LiveConfig.input(bytes, video: video) else { return }
         send(String(decoding: data, as: UTF8.self))
     }
@@ -101,8 +118,8 @@ final class LiveSession: ObservableObject {
             guard error != nil else { return }
             Task { @MainActor in
                 guard let self, let connection, connection === self.socket else { return }
-                self.failure = true
-                self.stop()
+                self.sendError = error as? URLError
+                connection.cancel(with: .goingAway, reason: nil)
             }
         }
     }
@@ -114,6 +131,7 @@ final class LiveSession: ObservableObject {
     }
 
     private func close() {
+        mediaID = UUID()
         ready = false
         talking = false
         camera?.stop()

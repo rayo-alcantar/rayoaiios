@@ -91,3 +91,7 @@ VisionKit para QR continuo en hardware compatible con alternativa de captura fot
 ## Revisión de OCR
 
 Revisión explícita de texto con posibilidad de restaurar el original. Solo se aceptan cambios pequeños en palabras únicas de la línea indicada. Se rechazan conflictos, inserciones libres, alteraciones de cifras y puntuación. Se portaron cuatro casos completos de PdfTextRemediationTest de Android y una prueba de entradas inválidas. Veintidós pruebas correctas en Debug.
+
+## Recuperación de red
+
+Live limita los reintentos tras errores transitorios a tres esperas de uno, dos y cuatro segundos. Interrumpe la captura durante la espera, descarta muestras antiguas y evita el reintento al cancelar o ante un certificado inválido. Prueba de política de reintentos aprobada. Queda verificar interrupciones reales de red en dispositivo.
