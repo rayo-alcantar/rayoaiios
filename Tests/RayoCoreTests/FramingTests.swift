@@ -12,3 +12,29 @@ import RayoCore
     #expect(framing.evaluate(centers: []) == .absent)
     #expect(framing.stable == 0)
 }
+
+@Test func timerWaitsForNewFrame() {
+    var timer = CaptureTimer()
+    #expect(CaptureTimer.durations == [0, 3, 5, 10, 15])
+    for duration in CaptureTimer.durations.dropFirst() {
+        timer.start(seconds: duration, automatic: false)
+        for second in (1...duration).reversed() {
+            #expect(timer.remaining == second)
+            #expect(timer.consumeFrame() == false)
+            timer.tick()
+        }
+        #expect(timer.consumeFrame() == true)
+        #expect(timer.consumeFrame() == false)
+    }
+}
+
+@Test func timerCancellationAndAutoCapture() {
+    var timer = CaptureTimer()
+    timer.start(seconds: 5, automatic: true)
+    #expect(timer.remaining == nil)
+    timer.start(seconds: 3, automatic: false)
+    timer.tick()
+    timer.cancel()
+    timer.tick()
+    #expect(timer.consumeFrame() == false)
+}

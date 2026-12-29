@@ -19,3 +19,26 @@ public struct Framing: Sendable {
         return x < 0.38 ? .left : .right
     }
 }
+
+public struct CaptureTimer: Sendable {
+    public static let durations = [0, 3, 5, 10, 15]
+    public private(set) var remaining: Int?
+    public init() {}
+
+    public mutating func start(seconds: Int, automatic: Bool) {
+        remaining = !automatic && Self.durations.contains(seconds) && seconds > 0 ? seconds : nil
+    }
+
+    public mutating func tick() {
+        guard let seconds = remaining, seconds > 0 else { return }
+        remaining = seconds - 1
+    }
+
+    public mutating func consumeFrame() -> Bool {
+        guard remaining == 0 else { return false }
+        cancel()
+        return true
+    }
+
+    public mutating func cancel() { remaining = nil }
+}

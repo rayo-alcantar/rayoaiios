@@ -25,7 +25,8 @@ final class FrameSource: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate 
         self.device = device
         let input = try AVCaptureDeviceInput(device: device)
         let output = AVCaptureVideoDataOutput()
-        session.sessionPreset = interval < 1 ? .hd1280x720 : .vga640x480
+        let preset: AVCaptureSession.Preset = interval < 1 ? .hd1280x720 : .vga640x480
+        if session.canSetSessionPreset(preset) { session.sessionPreset = preset }
         guard session.canAddInput(input) else { throw CocoaError(.featureUnsupported) }
         session.addInput(input)
         guard session.canAddOutput(output) else { throw CocoaError(.featureUnsupported) }
@@ -42,18 +43,18 @@ final class FrameSource: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate 
         queue.async { [session] in session.startRunning() }
     }
 
-    func light(_ on: Bool) {
-        queue.async { [weak self] in
-            guard let device = self?.device, device.hasTorch, device.isTorchAvailable else { return }
+    func light(_ mode: AVCaptureDevice.TorchMode) {
+        queue.async { [device] in
+            guard let device, device.hasTorch, device.isTorchModeSupported(mode) else { return }
             do {
                 try device.lockForConfiguration()
                 defer { device.unlockForConfiguration() }
-                device.torchMode = on ? .on : .off
+                device.torchMode = mode
             } catch { return }
         }
     }
 
-    func stop() { light(false); queue.async { [session] in session.stopRunning() } }
+    func stop() { light(.off); queue.async { [session] in session.stopRunning() } }
 
     func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer,
                        from connection: AVCaptureConnection) {

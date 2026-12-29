@@ -220,3 +220,11 @@
 "Revisar texto con Gemini" = "Revisar texto con Gemini";
 "Hay fragmentos sin verificar. Compara con el original." = "Hay fragmentos sin verificar. Compara con el original.";
 "Reconectando…" = "Reconectando…";
+"Capturando en %lld" = "Capturando en %lld";
+"Cancelar temporizador" = "Cancelar temporizador";
+"Apagada" = "Apagada";
+"Encendida" = "Encendida";
+"Automática" = "Automática";
+"Temporizador" = "Temporizador";
+"Temporizador desactivado" = "Temporizador desactivado";
+"%lld segundos" = "%lld segundos";
