@@ -120,3 +120,7 @@
 "Marcar como favorito" = "Add to favorites";
 "Mostrar" = "Show";
 "Ocultar" = "Hide";
+"Contenido compartido" = "Shared content";
+"Importar" = "Import";
+"Contenido guardado. Abre RayoAI para continuar." = "Content saved. Open RayoAI to continue.";
+"Describir al abrir contenido compartido" = "Describe shared content when opening the app";

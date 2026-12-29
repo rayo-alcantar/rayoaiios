@@ -39,3 +39,7 @@ Los adjuntos se guardan por separado bajo protección de archivos y solo se abre
 ## Historial
 
 Búsqueda por título y primera descripción, filtros de favoritos y ocultos, selección múltiple y borrado confirmado. Doce pruebas Swift correctas con cobertura de búsqueda y visibilidad. Ocultar es un filtro de presentación, sin autenticación adicional.
+
+## Compartir hacia la app
+
+RayoShare recibe imágenes, archivos compatibles, texto y enlaces HTTPS. Importación desde App Group al abrir RayoAI y descripción automática opcional. La clave permanece en el proceso principal. Sintaxis y plists validados. Pendiente activar el grupo en los perfiles de Apple y probar desde Fotos, Safari y Archivos.

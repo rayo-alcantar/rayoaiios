@@ -10,12 +10,15 @@ targets:
   RayoAI:
     type: application
     platform: iOS
-    sources: [App]
+    sources: [App, Shared/Inbox.swift]
     dependencies:
       - package: RayoCore
+      - target: RayoShare
+        embed: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.rayoai.ios
+        CODE_SIGN_ENTITLEMENTS: Shared/RayoAI.entitlements
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_NSCameraUsageDescription: "RayoAI usa la cámara para describir lo que tienes delante."
         INFOPLIST_KEY_NSMicrophoneUsageDescription: "RayoAI graba el audio que quieras adjuntar a una conversación."
@@ -27,6 +30,21 @@ targets:
         CURRENT_PROJECT_VERSION: "1"
         TARGETED_DEVICE_FAMILY: "1,2"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+  RayoShare:
+    type: app-extension
+    platform: iOS
+    sources: [Share, Shared/Inbox.swift, App/es.lproj, App/en.lproj]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.rayoai.ios.share
+        INFOPLIST_FILE: Share/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Shared/RayoAI.entitlements
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+        SWIFT_VERSION: "5.0"
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1,2"
 schemes:
   RayoAI:
     build:

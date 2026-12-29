@@ -12,6 +12,9 @@ struct RayoAI: App {
 }
 
 struct Workspace: View {
+    @Environment(\.scenePhase) private var phase
+    @AppStorage("autoShare") private var autoShare = false
+    @State private var incoming: URL?
     @AppStorage("theme") private var theme = "system"
     @AppStorage("largerText") private var largerText = false
     @Environment(\.dynamicTypeSize) private var systemSize
@@ -61,8 +64,10 @@ struct Workspace: View {
                 key = try Credential.read()
                 if key.isEmpty || !consent { tab = 2 }
                 history = try await archive.list()
+                checkInbox()
             } catch { message = String(localized: "No se pudieron leer los datos protegidos.") }
         }
+        .onChange(of: phase) { _, value in if value == .active { checkInbox() } }
         .alert("RayoAI", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
             Button("Aceptar") {}
         } message: { Text(message ?? "") }
@@ -71,6 +76,16 @@ struct Workspace: View {
     private var home: some View {
         NavigationStack {
             List {
+                if let incoming {
+                    Section("Contenido compartido") {
+                        Button("Importar") { importShare(incoming) }
+                            .disabled(busy || !draft.isEmpty || !media.isEmpty)
+                        Button("Descartar", role: .destructive) {
+                            do { try FileManager.default.removeItem(at: incoming); checkInbox() }
+                            catch { message = String(localized: "No se pudo actualizar el historial.") }
+                        }
+                    }
+                }
                 if chat.turns.isEmpty {
                     Section {
                         Image("logo_rayoai").accessibilityHidden(true)
@@ -320,6 +335,7 @@ struct Workspace: View {
                         Text("Medio").tag(DescriptionDetail.medium)
                         Text("Mínimo").tag(DescriptionDetail.minimum)
                     }
+                    Toggle("Describir al abrir contenido compartido", isOn: $autoShare)
                     Toggle("Lectura automática", isOn: $speak)
                     Toggle("Sonido al enviar", isOn: $sound)
                 }
@@ -349,6 +365,38 @@ struct Workspace: View {
         draft = ""
         media = []
         tab = 0
+    }
+
+    private func checkInbox() {
+        incoming = try? Inbox.next()
+        if let incoming, !busy, draft.isEmpty, media.isEmpty, consent, !key.isEmpty {
+            tab = 0
+            if autoShare { importShare(incoming) }
+        }
+    }
+
+    private func importShare(_ url: URL) {
+        do {
+            var items: [Media] = []
+            var text: [String] = []
+            for file in try FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: nil)
+                .sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
+                if file.pathExtension == "txt" {
+                    text.append(try String(contentsOf: file, encoding: .utf8))
+                } else if let mime = UTType(filenameExtension: file.pathExtension)?.preferredMIMEType {
+                    items.append(Media(try Data(contentsOf: file), mimeType: mime))
+                } else { throw CocoaError(.fileReadUnsupportedScheme) }
+            }
+            try FileManager.default.removeItem(at: url)
+            open(Conversation())
+            media = items
+            draft = text.joined(separator: "\n")
+            incoming = try? Inbox.next()
+            if autoShare, consent, !key.isEmpty {
+                busy = true
+                sending = Task { await send() }
+            }
+        } catch { message = String(localized: "No se pudieron leer los datos protegidos.") }
     }
 
     private func addImage(_ image: UIImage) {
