@@ -18,6 +18,7 @@ struct Tools: View {
     var body: some View {
         NavigationStack {
             List {
+                NavigationLink("RayoAI Live") { LiveView() }.disabled(recording != nil)
                 Section("Código QR") {
                     if UIImagePickerController.isSourceTypeAvailable(.camera) {
                         Button("Escanear con la cámara") { showCamera = true }.frame(minHeight: 44)

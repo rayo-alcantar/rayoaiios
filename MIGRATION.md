@@ -15,3 +15,7 @@ Validación local limitada al análisis sintáctico de App. El volumen de previs
 ## Herramientas locales
 
 Implementadas lectura de QR desde cámara o galería, extracción de texto con PDFKit y OCR Vision en páginas sin texto, compartir texto y adjuntar audio grabado hasta diez minutos. Análisis sintáctico correcto. Falta validar en dispositivo, escaneo QR continuo y exportación de PDF etiquetado.
+
+## Gemini Live
+
+WebSocket, audio PCM bidireccional, interrupción, cámara opcional, transcripción, reanudación al recibir goAway, selector de 30 voces, sensibilidad, pulsar para hablar y razonamiento. Seis pruebas acumuladas correctas en Linux, tres de protocolo Live. Pendientes la reconexión por pérdida de red, las pruebas de latencia y la validación de audio, orientación y permisos con hardware real.
