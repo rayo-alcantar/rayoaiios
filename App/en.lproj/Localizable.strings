@@ -228,3 +228,4 @@
 "Temporizador" = "Timer";
 "Temporizador desactivado" = "Timer off";
 "%lld segundos" = "%lld seconds";
+"Revisa el archivo. El límite es de 550 MiB para video local y 100 MB para otros adjuntos." = "Check the file. The limit is 550 MiB for local video and 100 MB for other attachments.";

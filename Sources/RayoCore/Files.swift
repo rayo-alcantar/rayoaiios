@@ -70,13 +70,56 @@ struct Files {
         let (_, response) = try await session.data(for: start)
         guard let address = try check(response).value(forHTTPHeaderField: "X-Goog-Upload-URL"),
               let url = URL(string: address), Self.trusted(url) else { throw Gemini.Failure.empty }
-        var upload = URLRequest(url: url, timeoutInterval: 300)
-        upload.httpMethod = "PUT"
-        upload.setValue("0", forHTTPHeaderField: "X-Goog-Upload-Offset")
-        upload.setValue("upload, finalize", forHTTPHeaderField: "X-Goog-Upload-Command")
-        upload.setValue(file.mimeType, forHTTPHeaderField: "Content-Type")
-        let (data, result) = try await session.upload(for: upload, from: file.data)
-        _ = try check(result)
+        let granularity = try check(response).value(forHTTPHeaderField: "X-Goog-Upload-Chunk-Granularity")
+        var cursor = try UploadCursor(total: file.data.count, granularity: Int(granularity ?? "262144") ?? 0)
+        var retries = 0
+        while true {
+            try Task.checkCancellation()
+            let range = cursor.next
+            var upload = URLRequest(url: url, timeoutInterval: 120)
+            upload.httpMethod = "POST"
+            upload.setValue(String(range.lowerBound), forHTTPHeaderField: "X-Goog-Upload-Offset")
+            let final = range.upperBound == cursor.total
+            let command = range.isEmpty ? "finalize" : (final ? "upload, finalize" : "upload")
+            upload.setValue(command, forHTTPHeaderField: "X-Goog-Upload-Command")
+            upload.setValue(file.mimeType, forHTTPHeaderField: "Content-Type")
+            do {
+                let startIndex = file.data.startIndex
+                let chunk = file.data.subdata(in: (startIndex + range.lowerBound)..<(startIndex + range.upperBound))
+                let (data, result) = try await session.upload(for: upload, from: chunk)
+                let http = try check(result)
+                if final { return try decodeRemote(data) }
+                if let received = http.value(forHTTPHeaderField: "X-Goog-Upload-Size-Received"),
+                   Int(received) != range.upperBound { throw Gemini.Failure.empty }
+                try cursor.acknowledge(range.upperBound)
+            } catch {
+                let transient: Bool
+                switch error {
+                case let network as URLError:
+                    transient = [.networkConnectionLost, .timedOut, .notConnectedToInternet].contains(network.code)
+                case Gemini.Failure.rejected(let status):
+                    transient = [408, 429, 500, 502, 503, 504].contains(status)
+                default: transient = false
+                }
+                guard transient, retries < 3 else { throw error }
+                retries += 1
+                try await Task.sleep(for: .seconds(retries))
+                var query = URLRequest(url: url, timeoutInterval: 30)
+                query.httpMethod = "POST"
+                query.setValue("query", forHTTPHeaderField: "X-Goog-Upload-Command")
+                let (body, status) = try await session.data(for: query)
+                let http = try check(status)
+                let state = http.value(forHTTPHeaderField: "X-Goog-Upload-Status")
+                if state == "final" { return try decodeRemote(body) }
+                guard state == "active",
+                      let bytes = http.value(forHTTPHeaderField: "X-Goog-Upload-Size-Received"),
+                      let count = Int(bytes) else { throw error }
+                try cursor.acknowledge(count)
+            }
+        }
+    }
+
+    private func decodeRemote(_ data: Data) throws -> Remote {
         let remote = try JSONDecoder().decode(Upload.self, from: data).file
         guard remote.name.range(of: #"^files/[A-Za-z0-9_-]+$"#, options: .regularExpression) != nil,
               remote.uri == base + "v1beta/" + remote.name else { throw Gemini.Failure.empty }
@@ -100,5 +143,24 @@ struct Files {
         var deletion = request("v1beta/" + remote.name)
         deletion.httpMethod = "DELETE"
         _ = try? await session.data(for: deletion)
+    }
+}
+
+struct UploadCursor {
+    let total: Int
+    let chunkSize: Int
+    private(set) var offset = 0
+
+    init(total: Int, granularity: Int) throws {
+        guard total > 0, (1...16_777_216).contains(granularity) else { throw Gemini.Failure.empty }
+        self.total = total
+        self.chunkSize = max(1, 4_194_304 / granularity) * granularity
+    }
+
+    var next: Range<Int> { offset..<(offset + min(chunkSize, total - offset)) }
+
+    mutating func acknowledge(_ bytes: Int) throws {
+        guard bytes >= offset, bytes <= next.upperBound else { throw Gemini.Failure.empty }
+        offset = bytes
     }
 }

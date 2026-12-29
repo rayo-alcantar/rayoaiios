@@ -175,15 +175,13 @@ struct Workspace: View {
                 }
             }
             .fileImporter(isPresented: $files, allowedContentTypes: [.pdf, .audio, .movie, .image, .plainText]) {
-                do {
-                    let url = try $0.get()
-                    guard url.startAccessingSecurityScopedResource() else { throw CocoaError(.fileReadNoPermission) }
-                    defer { url.stopAccessingSecurityScopedResource() }
-                    let info = try url.resourceValues(forKeys: [.fileSizeKey, .contentTypeKey])
-                    guard let size = info.fileSize, size < 100_000_000,
-                          let mime = info.contentType?.preferredMIMEType else { throw Gemini.Failure.tooLarge }
-                    attach(Media(try Data(contentsOf: url), mimeType: mime))
-                } catch { message = String(localized: "Revisa el formato y el límite de 100 MB.") }
+                guard case .success(let url) = $0 else { return }
+                busy = true
+                Task {
+                    defer { busy = false }
+                    do { attach(try await FileImport.read(url)) }
+                    catch { message = String(localized: "Revisa el archivo. El límite es de 550 MiB para video local y 100 MB para otros adjuntos.") }
+                }
             }
         }
     }
@@ -468,8 +466,11 @@ struct Workspace: View {
             message = String(localized: "Máximo de imágenes: \(maxImages)")
             return
         }
-        guard media.reduce(file.data.count, { $0 + $1.data.count }) < 100_000_000 else {
-            message = String(localized: "Revisa el formato y el límite de 100 MB.")
+        let all = media + [file]
+        let total = all.reduce(0) { $0 + $1.data.count }
+        let other = all.filter { !$0.mimeType.hasPrefix("video/") }.reduce(0) { $0 + $1.data.count }
+        guard total <= FileImport.videoLimit, other <= FileImport.otherLimit else {
+            message = String(localized: "Revisa el archivo. El límite es de 550 MiB para video local y 100 MB para otros adjuntos.")
             return
         }
         media.append(file)
