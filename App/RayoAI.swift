@@ -23,8 +23,8 @@ struct Workspace: View {
     @AppStorage("sound") private var sound = true
     @AppStorage("consent") private var consent = false
     @State private var chat = Conversation()
-    @State private var history: [Conversation] = []
-    @State private var archive = Archive()
+    @State private var history: [Summary] = []
+    @State private var archive = Archive(root: URL.applicationSupportDirectory.appending(path: "Conversations"))
     @State private var draft = ""
     @State private var media: [Media] = []
     @State private var pictures: [PhotosPickerItem] = []
@@ -37,9 +37,9 @@ struct Workspace: View {
     @State private var filter = ""
     @State private var speaker = AVSpeechSynthesizer()
     @State private var player: AVAudioPlayer?
-    @State private var rename: Conversation?
+    @State private var rename: Summary?
     @State private var newTitle = ""
-    @State private var deletion: Conversation?
+    @State private var deletion: Summary?
     @State private var sending: Task<Void, Never>?
 
     var body: some View {
@@ -178,7 +178,14 @@ struct Workspace: View {
     private var library: some View {
         NavigationStack {
             List(history.filter { filter.isEmpty || $0.title.localizedCaseInsensitiveContains(filter) }) { item in
-                Button { open(item) } label: {
+                Button {
+                    busy = true
+                    Task {
+                        defer { busy = false }
+                        do { open(try await archive.load(item.id)) }
+                        catch { message = String(localized: "No se pudieron leer los datos protegidos.") }
+                    }
+                } label: {
                     VStack(alignment: .leading) {
                         Text(item.title)
                         Text(item.updated, style: .date).font(.caption)
@@ -255,14 +262,17 @@ struct Workspace: View {
         }
     }
 
-    private func update(_ item: Conversation, removing: Bool) {
+    private func update(_ item: Summary, removing: Bool) {
         busy = true
         Task {
             defer { busy = false }
             do {
                 if removing { try await archive.delete(item) }
-                else { try await archive.save(item) }
-                if chat.id == item.id { chat = removing ? Conversation() : item }
+                else { try await archive.rename(item) }
+                if chat.id == item.id {
+                    if removing { chat = Conversation(); draft = ""; media = [] }
+                    else { chat.title = item.title }
+                }
                 history = try await archive.list()
             } catch { message = String(localized: "No se pudo actualizar el historial.") }
         }
@@ -335,7 +345,7 @@ struct Workspace: View {
             do {
                 try await archive.save(chat)
                 history.removeAll { $0.id == chat.id }
-                history.insert(chat, at: 0)
+                history.insert(Summary(chat), at: 0)
             } catch { message = String(localized: "No se pudo actualizar el historial.") }
         } catch Gemini.Failure.tooLarge {
             message = String(localized: "La conversación supera el límite. Inicia otra con archivos más pequeños.")

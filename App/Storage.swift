@@ -43,29 +43,3 @@ enum Credential {
     }
 }
 
-actor Archive {
-    private func directory() throws -> URL {
-        var url = URL.applicationSupportDirectory.appending(path: "Conversations")
-        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
-        var values = URLResourceValues()
-        values.isExcludedFromBackup = true
-        try url.setResourceValues(values)
-        return url
-    }
-
-    func list() throws -> [Conversation] {
-        let files = try FileManager.default.contentsOfDirectory(at: directory(), includingPropertiesForKeys: nil)
-        return try files.filter { $0.pathExtension == "json" }.map {
-            try JSONDecoder().decode(Conversation.self, from: Data(contentsOf: $0))
-        }.sorted { $0.updated > $1.updated }
-    }
-
-    func save(_ chat: Conversation) throws {
-        let file = try directory().appending(path: chat.id.uuidString + ".json")
-        try JSONEncoder().encode(chat).write(to: file, options: [.atomic, .completeFileProtection])
-    }
-
-    func delete(_ chat: Conversation) throws {
-        try FileManager.default.removeItem(at: directory().appending(path: chat.id.uuidString + ".json"))
-    }
-}

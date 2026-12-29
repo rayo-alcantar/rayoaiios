@@ -31,3 +31,7 @@ Localizaciones española e inglesa de los controles actuales y mensajes de permi
 ## Archivos y enlaces
 
 Gemini Files con inicio de subida reanudable, envío, espera de procesamiento y solicitud de borrado posterior sin garantía ante pérdida de red. Límite local de 100 MB por envío. YouTube por fileData. Diez pruebas correctas en Linux. Pendientes pruebas contra el servicio, descarga desde otras redes, reintento de subida y reducción de reenvíos al continuar la conversación.
+
+## Persistencia
+
+Los adjuntos se guardan por separado bajo protección de archivos y solo se abren al seleccionar la conversación. La prueba de ciclo completo verifica que un adjunto de 1 MB deja un índice de menos de 1 KB, se restaura y se elimina con su conversación. Once pruebas correctas.

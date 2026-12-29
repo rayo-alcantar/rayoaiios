@@ -17,7 +17,7 @@ public struct Turn: Codable, Identifiable, Sendable {
     public let id: UUID
     public let question: String
     public let answer: String
-    public let media: [Media]
+    public internal(set) var media: [Media]
 
     public init(question: String, answer: String, media: [Media]) {
         id = UUID()
@@ -28,7 +28,7 @@ public struct Turn: Codable, Identifiable, Sendable {
 }
 
 public struct Conversation: Codable, Identifiable, Sendable {
-    public let id: UUID
+    public internal(set) var id: UUID
     public var title: String
     public var turns: [Turn]
     public var updated: Date
