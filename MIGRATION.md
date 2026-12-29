@@ -19,3 +19,7 @@ Implementadas lectura de QR desde cámara o galería, extracción de texto con P
 ## Gemini Live
 
 WebSocket, audio PCM bidireccional, interrupción, cámara opcional, transcripción, reanudación al recibir goAway, selector de 30 voces, sensibilidad, pulsar para hablar y razonamiento. Seis pruebas acumuladas correctas en Linux, tres de protocolo Live. Pendientes la reconexión por pérdida de red, las pruebas de latencia y la validación de audio, orientación y permisos con hardware real.
+
+## Modo proactivo
+
+Tres perfiles editables con las ocho categorías y descripciones originales en español e inglés, objetivos personalizados por texto, procesamiento de un fotograma a la vez, avisos por VoiceOver o síntesis y cancelación al salir. Siete pruebas acumuladas correctas. Falta gestión independiente de objetos personales con perfil visual a partir de fotos, perfiles adicionales y prueba física. No es un sistema de navegación segura.
