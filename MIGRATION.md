@@ -5,3 +5,9 @@
 - Pendiente. Comparar los ajustes completos, migración y respaldo de modelos, Gemini Files, enlaces, PDF accesible, grabadora, Live, modo proactivo y objetos personales, compartir hacia la app, atajos, incorporación, novedades, ayuda y privacidad.
 - Plataforma. iOS restringe la captura de otras apps. Evaluar Share Extension y ReplayKit con consentimiento. Actualizaciones mediante App Store y TestFlight en lugar del instalador APK.
 - Validación pendiente. Xcode, VoiceOver en dispositivo, auditoría de accesibilidad, traducciones, permisos, firma, identidad de distribución y publicación.
+
+## Interfaz inicial
+
+SwiftUI implementado para capturar, elegir varias fotos, adjuntar archivos pequeños, enviar, cancelar, leer, copiar y compartir. Historial local protegido, búsqueda por título, cambio de nombre y borrado. Clave en Keychain y consentimiento para Gemini. Integrados logotipo, icono y sonido de Android. El icono procede del recurso xxxhdpi escalado, pendiente de original de alta resolución.
+
+Validación local limitada al análisis sintáctico de App. El volumen de previsualización /tmp/codex-swift no está disponible. CI de macOS configurada sin ejecutar. Sin validación nativa de cámara, VoiceOver, Keychain ni red. El historial carga los adjuntos en memoria y el envío inline tiene límite de tamaño.

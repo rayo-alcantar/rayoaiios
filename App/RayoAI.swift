@@ -1,0 +1,321 @@
+import SwiftUI
+import PhotosUI
+import AVFoundation
+import UniformTypeIdentifiers
+import RayoCore
+
+@main
+struct RayoAI: App {
+    var body: some Scene {
+        WindowGroup { Workspace() }
+    }
+}
+
+struct Workspace: View {
+    @AppStorage("model") private var model = Gemini.models[0]
+    @AppStorage("detail") private var detail = DescriptionDetail.extensive
+    @AppStorage("speak") private var speak = false
+    @AppStorage("sound") private var sound = true
+    @AppStorage("consent") private var consent = false
+    @State private var chat = Conversation()
+    @State private var history: [Conversation] = []
+    @State private var archive = Archive()
+    @State private var draft = ""
+    @State private var media: [Media] = []
+    @State private var pictures: [PhotosPickerItem] = []
+    @State private var camera = false
+    @State private var files = false
+    @State private var busy = false
+    @State private var message: String?
+    @State private var key = ""
+    @State private var tab = 0
+    @State private var filter = ""
+    @State private var speaker = AVSpeechSynthesizer()
+    @State private var player: AVAudioPlayer?
+    @State private var rename: Conversation?
+    @State private var newTitle = ""
+    @State private var deletion: Conversation?
+    @State private var sending: Task<Void, Never>?
+
+    var body: some View {
+        TabView(selection: $tab) {
+            home.tabItem { Label("Inicio", systemImage: "bolt.fill") }.tag(0)
+            library.tabItem { Label("Historial", systemImage: "clock") }.tag(1)
+            settings.tabItem { Label("Ajustes", systemImage: "gearshape") }.tag(2)
+        }
+        .task {
+            do {
+                key = try Credential.read()
+                if key.isEmpty || !consent { tab = 2 }
+                history = try await archive.list()
+            } catch { message = String(localized: "No se pudieron leer los datos protegidos.") }
+        }
+        .alert("RayoAI", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
+            Button("Aceptar") {}
+        } message: { Text(message ?? "") }
+    }
+
+    private var home: some View {
+        NavigationStack {
+            List {
+                if chat.turns.isEmpty {
+                    Section {
+                        Image("logo_rayoai").accessibilityHidden(true)
+                        Text("Adjunta contenido o escribe una pregunta para comenzar.")
+                    }
+                }
+                ForEach(chat.turns) { turn in
+                    Section {
+                        Text(turn.question).font(.headline)
+                        if !turn.media.isEmpty { Text("Adjuntos: \(turn.media.count)") }
+                        Text(turn.answer).textSelection(.enabled)
+                        ViewThatFits {
+                            HStack { actions(turn.answer) }
+                            VStack { actions(turn.answer) }
+                        }.buttonStyle(.borderless)
+                    }
+                }
+                Section("Mensaje") {
+                    attachments
+                    TextField("Pregunta o instrucciones", text: $draft, axis: .vertical)
+                        .disabled(busy)
+                        .frame(minHeight: 44)
+                    if busy {
+                        ProgressView("Procesando…")
+                        if sending != nil {
+                            Button("Cancelar") { sending?.cancel() }.frame(minHeight: 44)
+                        }
+                    } else {
+                        Button {
+                            busy = true
+                            sending = Task { await send() }
+                        } label: {
+                            Label("Enviar a Gemini", systemImage: "paperplane.fill").frame(minHeight: 44)
+                        }.disabled(media.isEmpty && draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    }
+                }
+            }
+            .navigationTitle("RayoAI")
+            .toolbar {
+                Button("Nueva conversación", systemImage: "square.and.pencil") { open(Conversation()) }
+                    .disabled(busy)
+            }
+            .fullScreenCover(isPresented: $camera) {
+                Camera { image in
+                    camera = false
+                    if let image { addImage(image) }
+                }
+            }
+            .fileImporter(isPresented: $files, allowedContentTypes: [.pdf, .audio, .movie, .image, .plainText]) {
+                do {
+                    let url = try $0.get()
+                    guard url.startAccessingSecurityScopedResource() else { throw CocoaError(.fileReadNoPermission) }
+                    defer { url.stopAccessingSecurityScopedResource() }
+                    let info = try url.resourceValues(forKeys: [.fileSizeKey, .contentTypeKey])
+                    guard let size = info.fileSize, size < 14_000_000,
+                          let mime = info.contentType?.preferredMIMEType else { throw Gemini.Failure.tooLarge }
+                    attach(Media(try Data(contentsOf: url), mimeType: mime))
+                } catch { message = String(localized: "Revisa el formato y el límite de 14 MB.") }
+            }
+        }
+    }
+
+    @ViewBuilder private var attachments: some View {
+        Group {
+            if UIImagePickerController.isSourceTypeAvailable(.camera) {
+                Button {
+                    camera = true
+                } label: { Label("Cámara", systemImage: "camera").frame(minHeight: 44) }
+            }
+            PhotosPicker(selection: $pictures, maxSelectionCount: 10, selectionBehavior: .ordered, matching: .images) {
+                Label("Galería", systemImage: "photo.on.rectangle").frame(minHeight: 44)
+            }
+            .onChange(of: pictures) { _, items in
+                guard !items.isEmpty else { return }
+                busy = true
+                Task {
+                    defer { busy = false; pictures = [] }
+                    for item in items {
+                        if let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data) {
+                            addImage(image)
+                        } else { message = String(localized: "No se pudo leer la imagen.") }
+                    }
+                }
+            }
+            Button {
+                files = true
+            } label: { Label("Archivo", systemImage: "paperclip").frame(minHeight: 44) }
+            ForEach(media.indices, id: \.self) { index in
+                Button(role: .destructive) {
+                    media.remove(at: index)
+                } label: {
+                    Text("Quitar adjunto \(index + 1) · \(media[index].mimeType)").frame(minHeight: 44)
+                }
+            }
+        }.disabled(busy)
+    }
+
+    @ViewBuilder private func actions(_ text: String) -> some View {
+        Button("Leer") { read(text) }.frame(minHeight: 44)
+        Button("Detener") { speaker.stopSpeaking(at: .immediate) }.frame(minHeight: 44)
+        Button("Copiar") {
+            UIPasteboard.general.setItems([[UTType.plainText.identifier: text]],
+                                          options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(120)])
+            announce(String(localized: "Copiado"))
+        }.frame(minHeight: 44)
+        ShareLink(item: text) { Text("Compartir").frame(minHeight: 44) }
+    }
+
+    private var library: some View {
+        NavigationStack {
+            List(history.filter { filter.isEmpty || $0.title.localizedCaseInsensitiveContains(filter) }) { item in
+                Button { open(item) } label: {
+                    VStack(alignment: .leading) {
+                        Text(item.title)
+                        Text(item.updated, style: .date).font(.caption)
+                    }.frame(minHeight: 44)
+                }
+                .swipeActions {
+                    Button("Eliminar", role: .destructive) { deletion = item }
+                    Button("Renombrar") { newTitle = item.title; rename = item }
+                }
+            }
+            .disabled(busy)
+            .searchable(text: $filter)
+            .navigationTitle("Historial")
+            .alert("Renombrar", isPresented: Binding(get: { rename != nil }, set: { if !$0 { rename = nil } })) {
+                TextField("Título", text: $newTitle)
+                Button("Guardar") {
+                    guard var item = rename, !newTitle.isEmpty else { return }
+                    item.title = newTitle
+                    update(item, removing: false)
+                }
+                Button("Cancelar", role: .cancel) {}
+            }
+            .confirmationDialog("Eliminar conversación", isPresented: Binding(get: { deletion != nil }, set: { if !$0 { deletion = nil } }), presenting: deletion) { item in
+                Button("Eliminar", role: .destructive) { update(item, removing: true) }
+            }
+        }
+    }
+
+    private var settings: some View {
+        NavigationStack {
+            Form {
+                Section("Google Gemini") {
+                    Text("Al enviar, Google recibe tu mensaje, los adjuntos y los turnos anteriores de esta conversación. El historial se guarda en este dispositivo.")
+                    Link("Privacidad de Google", destination: URL(string: "https://policies.google.com/privacy")!)
+                    Toggle("Permitir el envío a Gemini", isOn: $consent)
+                    Link("Obtener clave en Google AI Studio", destination: URL(string: "https://aistudio.google.com/apikey")!)
+                    SecureField("Clave de API", text: $key).textInputAutocapitalization(.never).autocorrectionDisabled()
+                    Button("Guardar clave") {
+                        do {
+                            key = key.trimmingCharacters(in: .whitespacesAndNewlines)
+                            try Credential.save(key)
+                            if !key.isEmpty && consent { tab = 0 }
+                            announce(String(localized: "Ajustes guardados"))
+                        } catch { message = String(localized: "No se pudo guardar la clave.") }
+                    }.frame(minHeight: 44)
+                    Picker("Modelo", selection: $model) {
+                        ForEach(Gemini.models, id: \.self) { Text($0) }
+                    }
+                }
+                Section("Descripción") {
+                    Picker("Nivel de detalle", selection: $detail) {
+                        Text("Extenso").tag(DescriptionDetail.extensive)
+                        Text("Medio").tag(DescriptionDetail.medium)
+                        Text("Mínimo").tag(DescriptionDetail.minimum)
+                    }
+                    Toggle("Lectura automática", isOn: $speak)
+                    Toggle("Sonido al enviar", isOn: $sound)
+                }
+            }.navigationTitle("Ajustes")
+        }
+    }
+
+    private func update(_ item: Conversation, removing: Bool) {
+        busy = true
+        Task {
+            defer { busy = false }
+            do {
+                if removing { try await archive.delete(item) }
+                else { try await archive.save(item) }
+                if chat.id == item.id { chat = removing ? Conversation() : item }
+                history = try await archive.list()
+            } catch { message = String(localized: "No se pudo actualizar el historial.") }
+        }
+    }
+
+    private func open(_ item: Conversation) {
+        speaker.stopSpeaking(at: .immediate)
+        chat = item
+        draft = ""
+        media = []
+        tab = 0
+    }
+
+    private func addImage(_ image: UIImage) {
+        guard let data = image.jpegData(compressionQuality: 0.85) else {
+            message = String(localized: "No se pudo leer la imagen.")
+            return
+        }
+        attach(Media(data, mimeType: "image/jpeg"))
+    }
+
+    private func attach(_ file: Media) {
+        guard media.reduce(file.data.count, { $0 + $1.data.count }) < 14_000_000 else {
+            message = String(localized: "Revisa el formato y el límite de 14 MB.")
+            return
+        }
+        media.append(file)
+        announce(String(localized: "Adjunto añadido"))
+    }
+
+    private func read(_ text: String) {
+        speaker.stopSpeaking(at: .immediate)
+        let utterance = AVSpeechUtterance(string: text)
+        utterance.voice = AVSpeechSynthesisVoice(language: Locale.preferredLanguages.first)
+        speaker.speak(utterance)
+    }
+
+    private func announce(_ text: String) {
+        UIAccessibility.post(notification: .announcement, argument: text)
+    }
+
+    @MainActor private func send() async {
+        busy = true
+        defer { busy = false; sending = nil }
+        let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        let question = text.isEmpty ? String(localized: "Describe el contenido adjunto.") : text
+        do {
+            let savedKey = try Credential.read()
+            guard consent, !savedKey.isEmpty, savedKey == key else {
+                tab = 2
+                message = String(localized: "Guarda la clave y autoriza el envío a Gemini.")
+                return
+            }
+            if sound, let url = Bundle.main.url(forResource: "send", withExtension: "wav") {
+                player = try? AVAudioPlayer(contentsOf: url)
+                player?.play()
+            }
+            let turn = try await Gemini.send(key: savedKey, model: model, detail: detail,
+                                             language: Locale.preferredLanguages.first ?? "es",
+                                             history: chat.turns, question: question, media: media)
+            try Task.checkCancellation()
+            chat.append(turn)
+            media = []
+            draft = ""
+            if speak { read(turn.answer) } else { announce(turn.answer) }
+            do {
+                try await archive.save(chat)
+                history.removeAll { $0.id == chat.id }
+                history.insert(chat, at: 0)
+            } catch { message = String(localized: "No se pudo actualizar el historial.") }
+        } catch Gemini.Failure.tooLarge {
+            message = String(localized: "La conversación supera el límite. Inicia otra con archivos más pequeños.")
+        } catch Gemini.Failure.rejected(let status) {
+            message = String(localized: "Gemini rechazó la solicitud (\(status)). Revisa la clave, el modelo y la cuota.")
+        } catch {
+            if !Task.isCancelled { message = String(localized: "No se obtuvo respuesta. Inténtalo de nuevo.") }
+        }
+    }
+}
