@@ -71,3 +71,7 @@ Creación y eliminación de perfiles personalizados, selección independiente de
 ## Captura rápida
 
 Acción App Intents para recibir una imagen de Atajos con desbloqueo del dispositivo y autorización explícita en Ajustes. Devuelve texto y guarda una conversación. En iOS se puede combinar con Tomar captura de pantalla y Leer texto, y asignar el atajo a Tocar atrás. No intercepta teclas globales ni inspecciona la interfaz de otra app. Prueba del flujo pendiente en iPhone.
+
+## Recursos
+
+La comprobación automatizada valida claves y formatos de localización, grupo compartido, extensión, manifiesto, dimensiones de icono y presencia de sonido y logotipo. Se corrigió la importación de RayoCore en Herramientas. Este control no sustituye a Xcode.

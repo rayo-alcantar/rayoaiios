@@ -7,6 +7,7 @@ jobs:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
+      - run: python3 scripts/validate.py
       - run: swift test
       - run: brew install xcodegen
       - run: xcodegen generate
